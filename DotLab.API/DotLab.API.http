@@ -1,0 +1,11 @@
+@DotLab_HostAddress = http://localhost:5011
+
+POST {{DotLab_HostAddress}}/startRelease/
+Accept: application/json
+
+###
+
+GET {{DotLab_HostAddress}}/getRelease?releaseId=123
+Accept: application/json
+
+###
