@@ -15,5 +15,5 @@ build:
     - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
       when: always
     - if: 'CI_COMMIT_SOURCE == "merge_request_event"'
-    - when: always
+      when: always
     when: manual
