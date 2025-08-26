@@ -1,0 +1,85 @@
+# ---- OS / Editor junk ----
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+
+# Windows
+Thumbs.db
+Desktop.ini
+
+# Editors/IDEs
+.vscode/
+.idea/
+*.sln.iml
+
+# Rider / JetBrains
+# Keep shared .DotSettings, ignore user-specific
+*.DotSettings.user
+_ReSharper*/
+*.[Rr]e[Ss]harper
+
+# ---- .NET / Visual Studio / Build outputs ----
+# Build results
+[Bb]in/
+[Oo]bj/
+# User-specific
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+
+# Visual Studio working folder
+.vs/
+
+# Test results
+[Tt]est[Rr]esult*/
+[Tt]est[Rr]esults*/
+*.trx
+*.coverage
+*.coveragexml
+
+# NuGet
+*.nupkg
+*.snupkg
+# NuGet packages cache (usually outside repo, but ignore local if present)
+packages/
+.nuget/packages/
+# Auto-generated props/targets from NuGet restore (if checked out locally)
+*.nuget.props
+*.nuget.targets
+
+# Lock files / tooling
+project.lock.json
+project.fragment.lock.json
+artifacts/
+.tools/
+
+# Logs
+*.log
+logs/
+
+# Publish profiles (often environment-specific)
+[Pp]roperties/PublishProfiles/*
+
+# ASP.NET Scaffolding
+ScaffoldingReadMe.txt
+
+# Local environment files
+*.env
+*.env.*
+
+# Rider HTTP request scratch files are useful; do not ignore *.http by default
+# If you want to ignore, uncomment:
+# *.http
+
+# Static site build outputs (if any frontend added later)
+# dist/
+# node_modules/
+
+# Optional: Ignore generated documentation/site output
+# docs/_site/
+
+# ---- Notes ----
+# - appsettings.json and appsettings.*.json are kept in VCS by default.
+#   If you store secrets there (not recommended), add patterns to ignore or use Secret Manager.
