@@ -11,3 +11,9 @@ build:
   script:
     - dotnet restore
     - dotnet build -c Release --no-restore
+  rules:
+    - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
+      when: always
+    if: 'CI_COMMIT_SOURCE == "merge_request_event"'
+    - when: always
+    when: manual
