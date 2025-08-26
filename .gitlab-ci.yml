@@ -8,12 +8,12 @@ cache:
 
 build:
   stage: build
-  script:
-    - dotnet restore
-    - dotnet build -c Release --no-restore
   rules:
     - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
       when: on_success
     - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
       when: on_success
-    when: never
+    - when: never
+  script:
+    - dotnet restore
+    - dotnet build -c Release --no-restore
