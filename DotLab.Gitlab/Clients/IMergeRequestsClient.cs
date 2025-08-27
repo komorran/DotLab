@@ -3,7 +3,7 @@ using Refit;
 
 namespace DotLab.Gitlab.Clients;
 
-public interface IMergeRequestClient
+public interface IMergeRequestsClient
 {
     [Get("/projects/{projectId}/merge_requests/{mergeRequestId}")]
     public Task<MergeRequestResponse> GetMergeRequest(long projectId, long mergeRequestId);
