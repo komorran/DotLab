@@ -43,7 +43,9 @@ public static class Configuration
         services.AddTransient<JiraAuthHandler>();
 
         services
-            .AddJiraRefitClient<IIssuesClient>(refitSettings);
+            .AddJiraRefitClient<IIssuesClient>(refitSettings)
+            .AddJiraRefitClient<IVersionsClient>(refitSettings)
+            .AddJiraRefitClient<IProjectsClient>(refitSettings);
 
         return services;
     }
