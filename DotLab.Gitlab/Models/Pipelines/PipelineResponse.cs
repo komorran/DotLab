@@ -8,7 +8,7 @@ public record PipelineResponse(
     long Id,
     
     [property: JsonPropertyName("status")]
-    string Status,
+    PipelineStatus Status,
     
     [property: JsonPropertyName("ref")]
     string Ref

@@ -2,6 +2,7 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using DotLab.Gitlab.Clients;
 using DotLab.Gitlab.Models;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using Polly;
@@ -12,11 +13,27 @@ namespace DotLab.Gitlab;
 
 public static class Configuration
 {
-    public static IServiceCollection ConfigureGitLabIntegrations(this IServiceCollection services)
+    public static IServiceCollection AddGitLabOptions(
+        this IServiceCollection services,
+        IConfigurationManager configurationManager)
+    {
+        services
+            .AddOptions<GitLabOptions>()
+            .BindConfiguration("GitLab",
+                binderOpts => binderOpts.ErrorOnUnknownConfiguration = true)
+            .Validate(o => !string.IsNullOrWhiteSpace(o.BaseUrl), 
+                "GitLab:BaseUrl is required")
+            .Validate(o => !string.IsNullOrWhiteSpace(o.PersonalAccessToken), 
+                "GitLab:PersonalAccessToken is required")
+            .ValidateOnStart();
+        
+        return services;
+    }
+    
+    public static IServiceCollection AddGitLabClients(this IServiceCollection services)
     {
         var jsonOptions = new JsonSerializerOptions
         {
-            //PropertyNamingPolicy = null,
             DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
             Converters = { new JsonStringEnumConverter(JsonNamingPolicy.CamelCase) }
         };
@@ -28,35 +45,15 @@ public static class Configuration
 
         services.AddTransient<GitLabAuthHandler>();
 
-        // Регистрируем все Refit-клиенты единообразно
         services
-            .AddGitLabRefitClient<IMergeRequestClient>(refitSettings)
-            .AddGitLabRefitClient<IPipelineClient>(refitSettings);
+            .AddGitLabRefitClient<IMergeRequestsClient>(refitSettings)
+            .AddGitLabRefitClient<IPipelinesClient>(refitSettings)
+            .AddGitLabRefitClient<IJobsClient>(refitSettings)
+            .AddGitLabRefitClient<IBranchesClient>(refitSettings);
 
         return services;
     }
-
-    private static IAsyncPolicy<HttpResponseMessage> GetRetryPolicy() =>
-        HttpPolicyExtensions
-            .HandleTransientHttpError()
-            .OrResult(r => (int)r.StatusCode == 429)
-            .WaitAndRetryAsync(3, attempt => TimeSpan.FromSeconds(Math.Pow(2, attempt)));
-
-    private static IAsyncPolicy<HttpResponseMessage> GetTimeoutPolicy() =>
-        Policy.TimeoutAsync<HttpResponseMessage>(TimeSpan.FromSeconds(30));
-
-    private static IHttpClientBuilder ConfigureGitLabHttpClient(this IHttpClientBuilder builder) =>
-        builder
-            .ConfigureHttpClient((sp, c) =>
-            {
-                var options = sp.GetRequiredService<IOptions<GitLabOptions>>().Value;
-                c.BaseAddress = new Uri(options.BaseUrl);
-                c.Timeout = TimeSpan.FromSeconds(100); // общий сокетный таймаут клиента
-            })
-            .AddHttpMessageHandler<GitLabAuthHandler>()
-            .AddPolicyHandler(GetRetryPolicy())
-            .AddPolicyHandler(GetTimeoutPolicy());
-
+    
     private static IServiceCollection AddGitLabRefitClient<TClient>(
         this IServiceCollection services,
         RefitSettings settings) where TClient : class
@@ -67,6 +64,27 @@ public static class Configuration
 
         return services;
     }
+    
+    private static IHttpClientBuilder ConfigureGitLabHttpClient(this IHttpClientBuilder builder) =>
+        builder
+            .ConfigureHttpClient((sp, c) =>
+            {
+                var options = sp.GetRequiredService<IOptions<GitLabOptions>>().Value;
+                c.BaseAddress = new Uri(options.BaseUrl!);
+                c.Timeout = TimeSpan.FromSeconds(100);
+            })
+            .AddHttpMessageHandler<GitLabAuthHandler>()
+            .AddPolicyHandler(GetRetryPolicy())
+            .AddPolicyHandler(GetTimeoutPolicy());
+
+    private static IAsyncPolicy<HttpResponseMessage> GetRetryPolicy() =>
+        HttpPolicyExtensions
+            .HandleTransientHttpError()
+            .OrResult(r => (int)r.StatusCode == 429)
+            .WaitAndRetryAsync(3, attempt => TimeSpan.FromSeconds(Math.Pow(2, attempt)));
+
+    private static IAsyncPolicy<HttpResponseMessage> GetTimeoutPolicy() =>
+        Policy.TimeoutAsync<HttpResponseMessage>(TimeSpan.FromSeconds(30));
 }
 
 public sealed class GitLabAuthHandler(IOptionsMonitor<GitLabOptions> options) : DelegatingHandler

@@ -18,6 +18,7 @@
 
     <ItemGroup>
       <ProjectReference Include="..\DotLab.Gitlab\DotLab.Gitlab.csproj" />
+      <ProjectReference Include="..\DotLab.Jira\DotLab.Jira.csproj" />
     </ItemGroup>
 
 </Project>
