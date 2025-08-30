@@ -6,7 +6,7 @@ using Microsoft.AspNetCore.Mvc;
 namespace DotLab.API.Controllers;
 
 [ApiController]
-[Route("[controller]")]
+[Route("[controller]/jira")]
 public class JiraController(IIssuesClient issuesClient, IVersionsClient versionsClient) : ControllerBase
 {
     [HttpGet("/getIssue")]
