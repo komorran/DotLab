@@ -2,14 +2,14 @@ using System.Text.Json.Serialization;
 
 namespace DotLab.Jira.Models.Issues;
 
-public record Transition(
-    
-    [property: JsonPropertyName("id")]
-    string Id,
-    
-    [property: JsonPropertyName("name")] 
-    string Name,
-    
-    [property: JsonPropertyName("to")] 
-    IssueStatus To
-);
+public sealed record Transition
+{
+    [JsonPropertyName("id")]
+    public required string Id { get; init; }
+
+    [JsonPropertyName("name")]
+    public required string Name { get; init; }
+
+    [JsonPropertyName("to")]
+    public required IssueStatus To { get; init; }
+}

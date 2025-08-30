@@ -2,7 +2,7 @@ using System.Text.Json.Serialization;
 
 namespace DotLab.Mattermost.Models.Posts;
 
-public record PostCreateRequest
+public sealed record PostCreateRequest
 {
     [JsonPropertyName("channel_id")]
     public required string ChannelId { get; init; }

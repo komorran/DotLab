@@ -2,11 +2,11 @@ using System.Text.Json.Serialization;
 
 namespace DotLab.Jira.Models.Versions;
 
-public record CustomFieldReplacementList(
-    
-    [property: JsonPropertyName("customFieldId")]
-    long CustomFieldId,
-    
-    [property: JsonPropertyName("moveTo")]
-    long MoveTo
-);
+public sealed record CustomFieldReplacementList
+{
+    [JsonPropertyName("customFieldId")]
+    public long CustomFieldId { get; init; }
+
+    [JsonPropertyName("moveTo")]
+    public long MoveTo { get; init; }
+}

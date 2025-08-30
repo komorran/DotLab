@@ -2,14 +2,14 @@ using System.Text.Json.Serialization;
 
 namespace DotLab.Gitlab.Models.Pipelines;
 
-public record PipelineResponse(
+public sealed record PipelineResponse
+{
+    [JsonPropertyName("id")] 
+    public long Id { get; init; }
     
-    [property: JsonPropertyName("id")]
-    long Id,
+    [JsonPropertyName("status")] 
+    public PipelineStatus Status { get; init; }
     
-    [property: JsonPropertyName("status")]
-    PipelineStatus Status,
-    
-    [property: JsonPropertyName("ref")]
-    string Ref
-);
+    [JsonPropertyName("ref")] 
+    public required string Ref { get; init; }
+}

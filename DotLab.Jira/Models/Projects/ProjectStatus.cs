@@ -2,17 +2,17 @@ using System.Text.Json.Serialization;
 
 namespace DotLab.Jira.Models.Projects;
 
-public record ProjectStatus(
-    
-    [property: JsonPropertyName("description")]
-    string Description,
-    
-    [property: JsonPropertyName("id")]
-    string Id,
-    
-    [property: JsonPropertyName("name")]
-    string Name,
-    
-    [property: JsonPropertyName("self")]
-    string Self
-);
+public sealed record ProjectStatus
+{
+    [JsonPropertyName("description")]
+    public required string Description { get; init; }
+
+    [JsonPropertyName("id")]
+    public required string Id { get; init; }
+
+    [JsonPropertyName("name")]
+    public required string Name { get; init; }
+
+    [JsonPropertyName("self")]
+    public required string Self { get; init; }
+}

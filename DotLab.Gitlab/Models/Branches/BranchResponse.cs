@@ -2,16 +2,17 @@ using System.Text.Json.Serialization;
 
 namespace DotLab.Gitlab.Models.Branches;
 
-public record BranchResponse(
-    [property: JsonPropertyName("name")] 
-    string Name,
+public sealed record BranchResponse
+{
+    [JsonPropertyName("name")] 
+    public required string Name { get; init; }
     
-    [property: JsonPropertyName("merged")] 
-    bool Merged,
-    
-    [property: JsonPropertyName("protected")]
-    bool Protected,
-    
-    [property: JsonPropertyName("default")]
-    bool Default
-);
+    [JsonPropertyName("merged")] 
+    public bool Merged { get; init; }
+
+    [JsonPropertyName("protected")]
+    public bool Protected { get; init; }
+
+    [JsonPropertyName("default")]
+    public bool Default { get; init; }
+}

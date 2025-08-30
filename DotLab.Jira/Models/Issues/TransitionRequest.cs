@@ -2,14 +2,14 @@ using System.Text.Json.Serialization;
 
 namespace DotLab.Jira.Models.Issues;
 
-public record TransitionRequest(
+public sealed record TransitionRequest
+{
+    [JsonPropertyName("transition")]
+    public required TransitionId Transition { get; init; }
 
-    [property: JsonPropertyName("transition")] 
-    TransitionId Transition,
-    
-    [property: JsonPropertyName("fields")] 
-    Dictionary<string, object>? Fields,
-    
-    [property: JsonPropertyName("update")] 
-    Dictionary<string, object>? Update
-);
+    [JsonPropertyName("fields")]
+    public Dictionary<string, object>? Fields { get; set; }
+
+    [JsonPropertyName("update")]
+    public Dictionary<string, object>? Update { get; set; }
+}

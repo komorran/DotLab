@@ -2,14 +2,14 @@ using System.Text.Json.Serialization;
 
 namespace DotLab.Jira.Models.Versions;
 
-public record VersionRemoveAndReplaceRequest(
-    
-    [property: JsonPropertyName("customFieldReplacementList")]
-    CustomFieldReplacementList? CustomFieldReplacementList,
-    
-    [property: JsonPropertyName("moveAffectedIssuesTo")]
-    long? MoveAffectedIssuesTo,
-    
-    [property: JsonPropertyName("moveFixIssuesTo")]
-    long? MoveFixIssuesTo
-);
+public sealed record VersionRemoveAndReplaceRequest
+{
+    [JsonPropertyName("customFieldReplacementList")]
+    public CustomFieldReplacementList? CustomFieldReplacementList { get; set; }
+
+    [JsonPropertyName("moveAffectedIssuesTo")]
+    public long? MoveAffectedIssuesTo { get; set; }
+
+    [JsonPropertyName("moveFixIssuesTo")]
+    public long? MoveFixIssuesTo { get; set; }
+}

@@ -2,7 +2,7 @@ using System.Text.Json.Serialization;
 
 namespace DotLab.Mattermost.Models.Posts;
 
-public record PostMetadata
+public sealed record PostMetadata
 {
     [JsonPropertyName("emojis")]
     public List<PostEmoji>? Emojis { get; set; }

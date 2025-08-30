@@ -2,8 +2,8 @@ using System.Text.Json.Serialization;
 
 namespace DotLab.Jira.Models.Issues;
 
-public record TransitionResponse(
-    
-    [property: JsonPropertyName("transitions")]
-    List<Transition> Transitions
-);
+public sealed record TransitionResponse
+{
+    [JsonPropertyName("transitions")]
+    public required List<Transition> Transitions { get; init; }
+}

@@ -1,6 +1,6 @@
 namespace DotLab.Jira.Models;
 
-public record JiraOptions
+public sealed record JiraOptions
 {
     public required string BaseUrl { get; init; }
 

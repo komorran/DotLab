@@ -2,8 +2,8 @@ using System.Text.Json.Serialization;
 
 namespace DotLab.Jira.Models.Issues;
 
-public record TransitionId(
-    
-    [property: JsonPropertyName("id")]
-    string Id
-);
+public sealed record TransitionId
+{
+    [JsonPropertyName("id")]
+    public required string Id { get; init; }
+}

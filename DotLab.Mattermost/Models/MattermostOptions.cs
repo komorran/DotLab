@@ -1,6 +1,6 @@
 namespace DotLab.Mattermost.Models;
 
-public record MattermostOptions
+public sealed record MattermostOptions
 {
     public required string BaseUrl { get; init; }
 

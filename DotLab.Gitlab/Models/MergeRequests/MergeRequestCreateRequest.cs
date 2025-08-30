@@ -2,17 +2,17 @@ using System.Text.Json.Serialization;
 
 namespace DotLab.Gitlab.Models.MergeRequests;
 
-public record MergeRequestCreateRequest(
-    
-    [property: JsonPropertyName("id")] 
-    long ProjectId,
-    
-    [property: JsonPropertyName("source_branch")]
-    string SourceBranch,
-    
-    [property: JsonPropertyName("target_branch")]
-    string TargetBranch,
-    
-    [property: JsonPropertyName("title")]
-    string Title
-);
+public sealed record MergeRequestCreateRequest
+{
+    [JsonPropertyName("id")] 
+    public long ProjectId { get; init; }
+
+    [JsonPropertyName("source_branch")]
+    public required string SourceBranch { get; init; }
+
+    [JsonPropertyName("target_branch")]
+    public required string TargetBranch { get; init; }
+
+    [JsonPropertyName("title")] 
+    public required string Title { get; init; }
+}

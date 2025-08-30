@@ -2,26 +2,26 @@ using System.Text.Json.Serialization;
 
 namespace DotLab.Jira.Models.Versions;
 
-public record VersionUpdateRequest(
-    
-    [property: JsonPropertyName("archived")]
-    bool Archived,
-    
-    [property: JsonPropertyName("description")]
-    string Description,
-    
-    [property: JsonPropertyName("name")] 
-    string Name,
-    
-    [property: JsonPropertyName("overdue")]
-    bool Overdue,
-    
-    [property: JsonPropertyName("projectId")]
-    long ProjectId,
-    
-    [property: JsonPropertyName("releaseDate")]
-    DateOnly ReleaseDate,
-    
-    [property: JsonPropertyName("released")]
-    bool Released
-);
+public sealed record VersionUpdateRequest
+{
+    [JsonPropertyName("archived")]
+    public bool Archived { get; init; }
+
+    [JsonPropertyName("description")]
+    public string? Description { get; set; }
+
+    [JsonPropertyName("name")]
+    public required string Name { get; init; }
+
+    [JsonPropertyName("overdue")]
+    public bool Overdue { get; set; }
+
+    [JsonPropertyName("projectId")]
+    public long ProjectId { get; init; }
+
+    [JsonPropertyName("releaseDate")]
+    public DateOnly ReleaseDate { get; set; }
+
+    [JsonPropertyName("released")]
+    public bool Released { get; set; }
+}

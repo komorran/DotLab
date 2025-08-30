@@ -2,20 +2,21 @@ using System.Text.Json.Serialization;
 
 namespace DotLab.Gitlab.Models.MergeRequests;
 
-public record MergeRequestResponse(
+public sealed record MergeRequestResponse
+{
+    [JsonPropertyName("id")] 
+    public long Id { get; init; }
     
-    [property: JsonPropertyName("id")]
-    long Id,
+    [JsonPropertyName("state")] 
+    public required string State { get; init; }
     
-    [property: JsonPropertyName("state")]
-    string State,
+    [JsonPropertyName("title")] 
+    public required string Title { get; init; }
     
-    [property: JsonPropertyName("title")]
-    string Title,
-    
-    [property: JsonPropertyName("source_branch")]
-    string SourceBranch,
-    
-    [property: JsonPropertyName("target_branch")]
-    string TargetBranch
-);
+
+    [JsonPropertyName("source_branch")]
+    public required string SourceBranch { get; init; }
+
+    [JsonPropertyName("target_branch")]
+    public required string TargetBranch { get; init; }
+}

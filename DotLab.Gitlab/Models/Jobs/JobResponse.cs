@@ -1,40 +1,27 @@
 using System.Text.Json.Serialization;
-using DotLab.Gitlab.Models.Pipelines;
 
 namespace DotLab.Gitlab.Models.Jobs;
 
-public record JobResponse(
+public sealed record JobResponse
+{
+    [JsonPropertyName("id")] 
+    public long Id { get; init; }
     
-    [property: JsonPropertyName("id")] 
-    long Id,
+    [JsonPropertyName("source")] 
+    public required string Source { get; init; }
     
-    [property: JsonPropertyName("source")] 
-    string Source,
+    [JsonPropertyName("name")] 
+    public required string Name { get; init; }
     
-    [property: JsonPropertyName("name")] 
-    string Name,
+    [JsonPropertyName("ref")] 
+    public required string Ref { get; init; }
     
-    [property: JsonPropertyName("ref")] 
-    string Ref,
+    [JsonPropertyName("stage")] 
+    public required string Stage { get; init; }
     
-    [property: JsonPropertyName("stage")] 
-    string Stage,
-    
-    [property: JsonPropertyName("status")] 
-    JobStatus Status,
-    
-    [property: JsonPropertyName("pipeline")]
-    JobPipeline Pipeline
-);
+    [JsonPropertyName("status")]
+    public JobStatus Status { get; init; }
 
-public record JobPipeline(
-    
-    [property: JsonPropertyName("id")]
-    long Id,
-
-    [property: JsonPropertyName("ref")]
-    string Ref,
-    
-    [property: JsonPropertyName("status")]
-    PipelineStatus Status
-);
+    [JsonPropertyName("pipeline")]
+    public required JobPipeline Pipeline { get; init; }
+}

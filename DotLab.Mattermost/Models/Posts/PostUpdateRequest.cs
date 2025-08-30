@@ -2,7 +2,7 @@ using System.Text.Json.Serialization;
 
 namespace DotLab.Mattermost.Models.Posts;
 
-public record PostUpdateRequest
+public sealed record PostUpdateRequest
 {
     [JsonPropertyName("id")]
     public required string Id { get; set; }

@@ -2,11 +2,11 @@ using System.Text.Json.Serialization;
 
 namespace DotLab.Jira.Models.Issues;
 
-public record IssueStatus(
+public sealed record IssueStatus
+{
+    [JsonPropertyName("id")] 
+    public required string Id { get; init; }
     
-    [property: JsonPropertyName("id")] 
-    string Id,
-    
-    [property: JsonPropertyName("name")] 
-    string Name
-);
+    [JsonPropertyName("name")] 
+    public required string Name { get; init; }
+}
