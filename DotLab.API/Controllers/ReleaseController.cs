@@ -3,7 +3,7 @@ using Microsoft.AspNetCore.Mvc;
 namespace DotLab.API.Controllers;
 
 [ApiController]
-[Route("[controller]")]
+[Route("[controller]/release")]
 public class ReleaseController : ControllerBase
 {
     [HttpPost("/startRelease")]

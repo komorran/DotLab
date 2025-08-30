@@ -1,11 +1,13 @@
 using DotLab.Gitlab;
 using DotLab.Jira;
+using DotLab.Mattermost;
 
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services
     .AddGitLabOptions(builder.Configuration)
-    .AddJiraOptions();
+    .AddJiraOptions()
+    .AddMattermostOptions();
 
 builder.Services.AddControllers();
 builder.Services.AddOpenApi();
@@ -13,7 +15,8 @@ builder.Services.AddSwaggerGen();
 
 builder.Services
     .AddGitLabClients()
-    .AddJiraClients();
+    .AddJiraClients()
+    .AddMattermostClients();
 
 var app = builder.Build();
 
