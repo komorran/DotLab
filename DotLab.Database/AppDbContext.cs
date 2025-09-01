@@ -10,6 +10,7 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
     public DbSet<Release> Releases => Set<Release>();
     public DbSet<Project> Projects => Set<Project>();
     public DbSet<Version> Versions => Set<Version>();
+    public DbSet<ProjectWorkflow> Workflows => Set<ProjectWorkflow>();
     
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -17,29 +18,105 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
         {
             e.ToTable("release", "dotlab");
             e.HasKey(x => x.Id);
-            e.HasIndex(x => x.Id);
+            
+            e.HasIndex(x => x.VersionId);
+
+            e.Property(x => x.Id)
+                .ValueGeneratedOnAdd()
+                .IsRequired();
             e.Property(x => x.Created)
                 .HasDefaultValueSql("now()");
             e.Property(x => x.ReleaseThreadId).HasMaxLength(64);
+            e.Property(x => x.Status)
+                .HasConversion<string>()
+                .HasMaxLength(64)
+                .IsRequired();
+            e.Property(x => x.CurrentStep)
+                .HasConversion<string>()
+                .HasMaxLength(64)
+                .IsRequired();
+            e.Property(x => x.VersionId).IsRequired();
+            
+            e.HasOne(x => x.Version)
+                .WithMany(x => x.Releases)
+                .HasForeignKey(x => x.VersionId)
+                .OnDelete(DeleteBehavior.Cascade)
+                .IsRequired();
         });
 
         builder.Entity<Project>(e =>
         {
             e.ToTable("project", "dotlab");
             e.HasKey(x => x.Id);
-            e.HasIndex(x => x.Id);
-            e.Property(x => x.Name).HasMaxLength(64).IsRequired();
-            e.Property(x => x.JiraComponentName).HasMaxLength(64).IsRequired();
-            e.Property(x => x.NotificationsChannelId).HasMaxLength(64).IsRequired();
+            
+            e.Property(x => x.Name)
+                .HasMaxLength(64)
+                .IsRequired();
+            e.Property(x => x.JiraComponentName)
+                .HasMaxLength(64)
+                .IsRequired();
+            e.Property(x => x.NotificationsChannelId)
+                .HasMaxLength(64)
+                .IsRequired();
+            e.Property(x => x.GitlabRepositoryId).IsRequired();
+            e.Property(x => x.JiraProjectId).IsRequired();
+            
+            e.HasMany<Version>(x => x.Versions)
+                .WithOne(x => x.Project)
+                .HasForeignKey(x => x.ProjectId)
+                .OnDelete(DeleteBehavior.Cascade)
+                .IsRequired();
+            
+            e.HasOne(x => x.Workflow)
+                .WithOne(x => x.Project)
+                .HasForeignKey<ProjectWorkflow>(x => x.ProjectId);
         });
 
         builder.Entity<Version>(e =>
         {
             e.ToTable("version", "dotlab");
             e.HasKey(x => x.Id);
-            e.HasIndex(x => x.Id);
-            e.HasIndex(e => e.Name).IsUnique();
-            e.Property(x => x.Name).HasMaxLength(64).IsRequired();
+            
+            e.HasIndex(x => new { x.ProjectId, x.Name }).IsUnique();
+            
+            e.Property(x => x.Name)
+                .HasMaxLength(64)
+                .IsRequired();
+            e.Property(x => x.ProjectId).IsRequired();
+            
+            e.HasOne(x => x.Project)
+                .WithMany(x => x.Versions)
+                .HasForeignKey(x => x.ProjectId)
+                .OnDelete(DeleteBehavior.Cascade)
+                .IsRequired();
+        });
+        
+        builder.Entity<ProjectWorkflow>(e =>
+        {
+            e.ToTable("project_workflow", "dotlab");
+            e.HasKey(x => x.Id);
+            
+            e.HasIndex(x => x.ProjectId).IsUnique();
+            
+            e.Property(x => x.ReadyToReleaseStatusName)
+                .HasMaxLength(64)
+                .IsRequired();
+            e.Property(x => x.ReadyToReleaseStatusId)
+                .HasMaxLength(64)
+                .IsRequired();
+            e.Property(x => x.FinalStatusName)
+                .HasMaxLength(64)
+                .IsRequired();
+            e.Property(x => x.FinalStatusId)
+                .HasMaxLength(64)
+                .IsRequired();
+            e.Property(x => x.ProjectId).IsRequired();
+            
+            e.HasOne(x => x.Project)
+                .WithOne(x => x.Workflow)
+                .HasForeignKey<ProjectWorkflow>(x => x.ProjectId)
+                .OnDelete(DeleteBehavior.Cascade)
+                .IsRequired();
         });
     }
 }
