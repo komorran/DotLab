@@ -1,6 +1,6 @@
 using System.Text.Json.Serialization;
 
-namespace DotLab.API.Models;
+namespace DotLab.API.Models.Projects;
 
 public class ProjectWorkflowResponseDto
 {

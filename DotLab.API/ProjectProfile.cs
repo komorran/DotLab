@@ -1,5 +1,5 @@
 using AutoMapper;
-using DotLab.API.Models;
+using DotLab.API.Models.Projects;
 using DotLab.Database.Models;
 
 namespace DotLab.API;

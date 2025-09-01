@@ -15,6 +15,7 @@ EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Solution Items", "Solution Items", "{95CBDB08-F4F4-430F-921B-C3ADB7DAEBD1}"
 	ProjectSection(SolutionItems) = preProject
 		compose.yaml = compose.yaml
+		.gitlab-ci.yml = .gitlab-ci.yml
 	EndProjectSection
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "DotLab.API.Tests", "DotLab.API.Tests\DotLab.API.Tests.csproj", "{768A89A2-4D7C-4D36-89EB-F572AEDDDF0D}"

@@ -1,6 +1,6 @@
 using AutoMapper;
 using AutoMapper.QueryableExtensions;
-using DotLab.API.Models;
+using DotLab.API.Models.Projects;
 using DotLab.Database;
 using DotLab.Database.Models;
 using Microsoft.AspNetCore.Mvc;

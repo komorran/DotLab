@@ -1,12 +1,9 @@
 using System.Text.Json.Serialization;
 
-namespace DotLab.API.Models;
+namespace DotLab.API.Models.Projects;
 
-public sealed class ProjectResponseDto
+public class ProjectCreateDto
 {
-    [JsonPropertyName("id")]
-    public int Id { get; init; }
-    
     [JsonPropertyName("name")]
     public required string Name { get; init; }
 
@@ -23,5 +20,5 @@ public sealed class ProjectResponseDto
     public required string NotificationsChannelId { get; init; }
 
     [JsonPropertyName("workflow")]
-    public required ProjectWorkflowResponseDto Workflow { get; init; }
+    public required ProjectWorkflowCreateDto Workflow { get; init; }
 }
