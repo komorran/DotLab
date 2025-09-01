@@ -1,6 +1,6 @@
 namespace DotLab.Database.Models;
 
-public class Project
+public sealed class Project
 {
     public int Id { get; init; }
 
@@ -14,5 +14,7 @@ public class Project
 
     public required string NotificationsChannelId { get; init; }
 
-    public ICollection<Version> Versions { get; init; } = new List<Version>();
+    public ICollection<Version> Versions { get; set; } = new List<Version>();
+
+    public ProjectWorkflow Workflow { get; set; } = null!;
 }

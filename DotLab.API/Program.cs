@@ -12,6 +12,11 @@ builder.Services
     .AddJiraOptions()
     .AddMattermostOptions();
 
+builder.Services.AddAutoMapper(cfg =>
+{
+    cfg.LicenseKey = builder.Configuration["AutoMapper:LicenseKey"];
+}, typeof(ProjectProfile));
+
 builder.Services.AddControllers();
 builder.Services.AddOpenApi();
 builder.Services.AddSwaggerGen();

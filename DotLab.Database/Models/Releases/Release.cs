@@ -2,7 +2,7 @@ namespace DotLab.Database.Models.Releases;
 
 public sealed class Release
 {
-    public Guid Id { get; init; }
+    public Guid Id { get; set; }
 
     public int VersionId { get; init; }
 

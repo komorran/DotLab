@@ -2,7 +2,7 @@ using DotLab.Database.Models.Releases;
 
 namespace DotLab.Database.Models;
 
-public class Version
+public sealed class Version
 {
     public int Id { get; init; }
 
@@ -10,9 +10,9 @@ public class Version
     
     public int ProjectId { get; init; }
 
-    public required Project Project { get; init; }
+    public required Project Project { get; set; }
 
     public bool IsReleased { get; init; }
 
-    public ICollection<Release> Releases { get; init; } = new List<Release>();
+    public ICollection<Release> Releases { get; set; } = new List<Release>();
 }

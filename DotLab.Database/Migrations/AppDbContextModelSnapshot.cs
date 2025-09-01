@@ -60,10 +60,54 @@ namespace DotLab.Database.Migrations
                     b.HasKey("Id")
                         .HasName("pk_project");
 
-                    b.HasIndex("Id")
-                        .HasDatabaseName("ix_project_id");
-
                     b.ToTable("project", "dotlab");
+                });
+
+            modelBuilder.Entity("DotLab.Database.Models.ProjectWorkflow", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("FinalStatusId")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("final_status_id");
+
+                    b.Property<string>("FinalStatusName")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("final_status_name");
+
+                    b.Property<int>("ProjectId")
+                        .HasColumnType("integer")
+                        .HasColumnName("project_id");
+
+                    b.Property<string>("ReadyToReleaseStatusId")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("ready_to_release_status_id");
+
+                    b.Property<string>("ReadyToReleaseStatusName")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("ready_to_release_status_name");
+
+                    b.HasKey("Id")
+                        .HasName("pk_project_workflow");
+
+                    b.HasIndex("ProjectId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_project_workflow_project_id");
+
+                    b.ToTable("project_workflow", "dotlab");
                 });
 
             modelBuilder.Entity("DotLab.Database.Models.Releases.Release", b =>
@@ -79,8 +123,10 @@ namespace DotLab.Database.Migrations
                         .HasColumnName("created")
                         .HasDefaultValueSql("now()");
 
-                    b.Property<int>("CurrentStep")
-                        .HasColumnType("integer")
+                    b.Property<string>("CurrentStep")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
                         .HasColumnName("current_step");
 
                     b.Property<DateTimeOffset>("Deadline")
@@ -104,8 +150,10 @@ namespace DotLab.Database.Migrations
                         .HasColumnType("character varying(64)")
                         .HasColumnName("release_thread_id");
 
-                    b.Property<int>("Status")
-                        .HasColumnType("integer")
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
                         .HasColumnName("status");
 
                     b.Property<int>("VersionId")
@@ -114,9 +162,6 @@ namespace DotLab.Database.Migrations
 
                     b.HasKey("Id")
                         .HasName("pk_release");
-
-                    b.HasIndex("Id")
-                        .HasDatabaseName("ix_release_id");
 
                     b.HasIndex("VersionId")
                         .HasDatabaseName("ix_release_version_id");
@@ -150,17 +195,23 @@ namespace DotLab.Database.Migrations
                     b.HasKey("Id")
                         .HasName("pk_version");
 
-                    b.HasIndex("Id")
-                        .HasDatabaseName("ix_version_id");
-
-                    b.HasIndex("Name")
+                    b.HasIndex("ProjectId", "Name")
                         .IsUnique()
-                        .HasDatabaseName("ix_version_name");
-
-                    b.HasIndex("ProjectId")
-                        .HasDatabaseName("ix_version_project_id");
+                        .HasDatabaseName("ix_version_project_id_name");
 
                     b.ToTable("version", "dotlab");
+                });
+
+            modelBuilder.Entity("DotLab.Database.Models.ProjectWorkflow", b =>
+                {
+                    b.HasOne("DotLab.Database.Models.Project", "Project")
+                        .WithOne("Workflow")
+                        .HasForeignKey("DotLab.Database.Models.ProjectWorkflow", "ProjectId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_project_workflow_projects_project_id");
+
+                    b.Navigation("Project");
                 });
 
             modelBuilder.Entity("DotLab.Database.Models.Releases.Release", b =>
@@ -190,6 +241,9 @@ namespace DotLab.Database.Migrations
             modelBuilder.Entity("DotLab.Database.Models.Project", b =>
                 {
                     b.Navigation("Versions");
+
+                    b.Navigation("Workflow")
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("DotLab.Database.Models.Version", b =>
