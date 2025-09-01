@@ -3,11 +3,11 @@ using Microsoft.AspNetCore.Mvc;
 namespace DotLab.API.Controllers;
 
 [ApiController]
-[Route("[controller]/release")]
+[Route("[controller]/releases")]
 public class ReleaseController : ControllerBase
 {
     [HttpPost("/startRelease")]
-    public IActionResult GetMergeRequest()
+    public IActionResult StartRelease()
     {
         return Ok("Release Started");
     }

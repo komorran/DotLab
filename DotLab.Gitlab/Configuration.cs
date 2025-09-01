@@ -2,7 +2,6 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using DotLab.Gitlab.Clients;
 using DotLab.Gitlab.Models;
-using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using Polly;
@@ -14,8 +13,7 @@ namespace DotLab.Gitlab;
 public static class Configuration
 {
     public static IServiceCollection AddGitLabOptions(
-        this IServiceCollection services,
-        IConfigurationManager configurationManager)
+        this IServiceCollection services)
     {
         services
             .AddOptions<GitLabOptions>()
