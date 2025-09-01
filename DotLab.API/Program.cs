@@ -1,3 +1,5 @@
+using DotLab.API;
+using DotLab.Database;
 using DotLab.Gitlab;
 using DotLab.Jira;
 using DotLab.Mattermost;
@@ -5,7 +7,8 @@ using DotLab.Mattermost;
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services
-    .AddGitLabOptions(builder.Configuration)
+    .AddVaultBootstrapOptions()
+    .AddGitLabOptions()
     .AddJiraOptions()
     .AddMattermostOptions();
 
@@ -14,9 +17,13 @@ builder.Services.AddOpenApi();
 builder.Services.AddSwaggerGen();
 
 builder.Services
+    .ConfigureVault(builder)
     .AddGitLabClients()
     .AddJiraClients()
     .AddMattermostClients();
+
+var connectionString = builder.Configuration.GetConnectionString("Postgres");
+builder.Services.ConfigureDatabase(connectionString);
 
 var app = builder.Build();
 
