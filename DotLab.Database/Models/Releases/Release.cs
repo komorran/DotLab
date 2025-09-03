@@ -4,7 +4,7 @@ public sealed class Release
 {
     public Guid Id { get; set; }
 
-    public int VersionId { get; init; }
+    public int VersionId { get; set; }
 
     public required Version Version { get; init; }
 
@@ -16,11 +16,11 @@ public sealed class Release
 
     public DateTimeOffset? End { get; init; }
 
-    public ReleaseSteps CurrentStep { get; init; }
+    public ReleaseSteps CurrentStep { get; set; }
 
-    public ReleaseStatus Status { get; init; }
+    public ReleaseStatus Status { get; set; }
 
-    public string? ReleaseThreadId { get; init; }
+    public string? ReleaseThreadId { get; set; }
 
-    public int? MergeRequestId { get; init; }
+    public int? MergeRequestId { get; set; }
 }

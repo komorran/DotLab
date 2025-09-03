@@ -3,6 +3,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using AutoMapper;
 using DotLab.API.Controllers;
+using DotLab.API.Mappers;
 using DotLab.API.Models.Projects;
 using DotLab.Database;
 using DotLab.Database.Models;

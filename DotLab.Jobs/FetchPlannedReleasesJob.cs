@@ -1,0 +1,72 @@
+using DotLab.Database;
+using DotLab.Database.Models.Releases;
+using DotLab.Mattermost.Clients;
+using DotLab.Mattermost.Models.Posts;
+using Hangfire;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
+
+namespace DotLab.Jobs;
+
+public sealed class FetchPlannedReleasesJob(
+    IBackgroundJobClient jobClient,
+    AppDbContext dbContext,
+    IPostsClient postsClient,
+    ILogger<FetchPlannedReleasesJob> logger
+)
+{
+    [DisableConcurrentExecution(timeoutInSeconds: 10)]
+    [AutomaticRetry(Attempts = 3, OnAttemptsExceeded = AttemptsExceededAction.Fail)]
+    [Queue("dotlab-jobs")]
+    public async Task RunAsync(IJobCancellationToken cancellation)
+    {
+        cancellation.ThrowIfCancellationRequested();
+
+        logger.LogInformation("Fetching planned releases...");
+        var releases = await GetPlannedReleasesAsync();
+
+        if (releases.Count == 0)
+        {
+            logger.LogInformation("No planned releases found.");
+            return;
+        }
+
+        foreach (var release in releases)
+        {
+            logger.LogInformation("Starting Jira tasks processing for release '{Id}'.", release.Id);
+            
+            var releasePost = await CreateReleaseThreadAsync(release);
+            
+            release.Status = ReleaseStatus.Preparing;
+            release.CurrentStep = ReleaseSteps.FetchingTasks;
+            release.ReleaseThreadId = releasePost.Id;
+            dbContext.Releases.Update(release);
+
+            await dbContext.SaveChangesAsync();
+
+            jobClient.Enqueue<FetchTasksJob>(j =>
+                j.RunAsync(release.Id, JobCancellationToken.Null));
+            
+            logger.LogInformation("Release '{Id}' started.", release.Id);
+        }
+    }
+
+    private async Task<List<Release>> GetPlannedReleasesAsync()
+    {
+        return await dbContext.Releases
+            .Include(x => x.Version)
+            .ThenInclude(x => x.Project)
+            .Where(x => x.Status == ReleaseStatus.Planned)
+            .ToListAsync();
+    }
+    
+    private async Task<PostCreateResponse> CreateReleaseThreadAsync(Release release)
+    {
+        var request = new PostCreateRequest
+        {
+            ChannelId = release.Version.Project.NotificationsChannelId,
+            Message = $"Release '{release.Version.Name}'."
+        };
+        return await postsClient.CreatePostAsync(request);
+    }
+}

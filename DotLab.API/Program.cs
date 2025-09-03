@@ -1,8 +1,11 @@
 using DotLab.API;
+using DotLab.API.Mappers;
 using DotLab.Database;
 using DotLab.Gitlab;
 using DotLab.Jira;
+using DotLab.Jobs;
 using DotLab.Mattermost;
+using Hangfire;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -12,10 +15,15 @@ builder.Services
     .AddJiraOptions()
     .AddMattermostOptions();
 
+var mappers = new List<Type> {
+    typeof(ProjectProfile),
+    typeof(VersionProfile),
+    typeof(ReleaseProfile)
+};
 builder.Services.AddAutoMapper(cfg =>
 {
     cfg.LicenseKey = builder.Configuration["AutoMapper:LicenseKey"];
-}, typeof(ProjectProfile));
+}, mappers);
 
 builder.Services.AddControllers();
 builder.Services.AddOpenApi();
@@ -23,6 +31,7 @@ builder.Services.AddSwaggerGen();
 
 builder.Services
     .ConfigureVault(builder)
+    .ConfigureHangfire(builder)
     .AddGitLabClients()
     .AddJiraClients()
     .AddMattermostClients();
@@ -37,7 +46,17 @@ if (app.Environment.IsDevelopment())
     app.MapOpenApi();
     app.UseSwagger();
     app.UseSwaggerUI();
+    app.MapHangfireDashboard("/hangfire");
 }
+
+RecurringJob.AddOrUpdate<FetchPlannedReleasesJob>(
+    "fetch-planned-releases", 
+    j => j.RunAsync(JobCancellationToken.Null),
+    Cron.Minutely, 
+    new RecurringJobOptions
+    {
+        TimeZone = TimeZoneInfo.Utc
+    });
 
 app.UseHttpsRedirection();
 

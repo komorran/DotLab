@@ -1,0 +1,23 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+    <PropertyGroup>
+        <TargetFramework>net9.0</TargetFramework>
+        <ImplicitUsings>enable</ImplicitUsings>
+        <Nullable>enable</Nullable>
+    </PropertyGroup>
+
+    <ItemGroup>
+      <ProjectReference Include="..\DotLab.Database\DotLab.Database.csproj" />
+      <ProjectReference Include="..\DotLab.Gitlab\DotLab.Gitlab.csproj" />
+      <ProjectReference Include="..\DotLab.Jira\DotLab.Jira.csproj" />
+      <ProjectReference Include="..\DotLab.Mattermost\DotLab.Mattermost.csproj" />
+    </ItemGroup>
+
+    <ItemGroup>
+      <PackageReference Include="Hangfire" Version="1.8.21" />
+      <PackageReference Include="Hangfire.AspNetCore" Version="1.8.21" />
+      <PackageReference Include="Hangfire.PostgreSql" Version="1.20.12" />
+      <PackageReference Include="Npgsql" Version="9.0.3" />
+    </ItemGroup>
+
+</Project>

@@ -2,7 +2,7 @@ using AutoMapper;
 using DotLab.API.Models.Projects;
 using DotLab.Database.Models;
 
-namespace DotLab.API;
+namespace DotLab.API.Mappers;
 
 public class ProjectProfile : Profile
 {

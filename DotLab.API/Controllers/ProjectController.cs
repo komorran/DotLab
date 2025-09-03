@@ -1,6 +1,7 @@
 using AutoMapper;
 using AutoMapper.QueryableExtensions;
 using DotLab.API.Models.Projects;
+using DotLab.API.Utils;
 using DotLab.Database;
 using DotLab.Database.Models;
 using Microsoft.AspNetCore.Mvc;
@@ -9,9 +10,16 @@ using Microsoft.EntityFrameworkCore;
 namespace DotLab.API.Controllers;
 
 [ApiController]
-[Route("[controller]/projects")]
+[Route("[controller]s")]
 public class ProjectController(AppDbContext dbContext, IMapper mapper) : ControllerBase
 {
+    [HttpGet]
+    public async Task<ActionResult<List<ProjectResponseDto>>> GetAllProjects(CancellationToken ct)
+        => await dbContext.Projects
+            .Include(x => x.Workflow)
+            .ProjectTo<ProjectResponseDto>(mapper.ConfigurationProvider)
+            .ToListAsync(ct);
+    
     [HttpGet("{id}", Name = "GetProjectById")]
     public async Task<ActionResult<ProjectResponseDto>> GetById(int id, CancellationToken ct)
         => await dbContext.Projects
@@ -22,7 +30,7 @@ public class ProjectController(AppDbContext dbContext, IMapper mapper) : Control
             ? dto
             : NotFound();
 
-    [HttpPost("/createProject")]
+    [HttpPost]
     [ProducesResponseType(typeof(ProjectResponseDto), StatusCodes.Status201Created)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
@@ -41,7 +49,7 @@ public class ProjectController(AppDbContext dbContext, IMapper mapper) : Control
         {
             await dbContext.SaveChangesAsync(ct);
         }
-        catch (DbUpdateException ex) when (IsUniqueViolation(ex))
+        catch (DbUpdateException ex) when (ValidationUtils.IsUniqueViolation(ex))
         {
             return Conflict(Problem(title: "Project already exists"));
         }
@@ -52,8 +60,4 @@ public class ProjectController(AppDbContext dbContext, IMapper mapper) : Control
             new { id = projectEntity.Id }, 
             response);
     }
-
-
-    private static bool IsUniqueViolation(DbUpdateException ex)
-        => ex.InnerException?.Message.Contains("UNIQUE", StringComparison.OrdinalIgnoreCase) == true;
 }
