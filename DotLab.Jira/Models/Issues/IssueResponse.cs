@@ -9,4 +9,7 @@ public sealed record IssueResponse
     
     [JsonPropertyName("key")]
     public required string Key { get; init; }
+
+    [JsonPropertyName("self")]
+    public required string Self { get; init; }
 }

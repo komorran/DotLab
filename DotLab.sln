@@ -22,6 +22,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "DotLab.API.Tests", "DotLab.
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "DotLab.Jobs", "DotLab.Jobs\DotLab.Jobs.csproj", "{CE4A915D-048B-433A-B61A-1B5383FB1C2E}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "DotLab.Jobs.Tests", "DotLab.Jobs.Tests\DotLab.Jobs.Tests.csproj", "{AEB33B23-00F4-4A99-8569-40E20A1085A0}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -56,6 +58,10 @@ Global
 		{CE4A915D-048B-433A-B61A-1B5383FB1C2E}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{CE4A915D-048B-433A-B61A-1B5383FB1C2E}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{CE4A915D-048B-433A-B61A-1B5383FB1C2E}.Release|Any CPU.Build.0 = Release|Any CPU
+		{AEB33B23-00F4-4A99-8569-40E20A1085A0}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{AEB33B23-00F4-4A99-8569-40E20A1085A0}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{AEB33B23-00F4-4A99-8569-40E20A1085A0}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{AEB33B23-00F4-4A99-8569-40E20A1085A0}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(NestedProjects) = preSolution
 		{617BD839-E73C-4AA6-8FE8-3DD0BC4B3CF6} = {B8E54841-EB91-4168-B155-0C482B462276}

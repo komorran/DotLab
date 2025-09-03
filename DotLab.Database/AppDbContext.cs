@@ -8,6 +8,7 @@ namespace DotLab.Database;
 public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(options)
 {
     public DbSet<Release> Releases => Set<Release>();
+    public DbSet<ReleaseTask> ReleaseTasks => Set<ReleaseTask>();
     public DbSet<Project> Projects => Set<Project>();
     public DbSet<Version> Versions => Set<Version>();
     public DbSet<ProjectWorkflow> Workflows => Set<ProjectWorkflow>();
@@ -42,6 +43,11 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
                 .HasForeignKey(x => x.VersionId)
                 .OnDelete(DeleteBehavior.Cascade)
                 .IsRequired();
+
+            e.HasMany(x => x.Tasks)
+                .WithOne(x => x.Release)
+                .HasForeignKey(x => x.ReleaseId)
+                .OnDelete(DeleteBehavior.Cascade);
         });
 
         builder.Entity<Project>(e =>
@@ -116,6 +122,25 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
                 .WithOne(x => x.Workflow)
                 .HasForeignKey<ProjectWorkflow>(x => x.ProjectId)
                 .OnDelete(DeleteBehavior.Cascade)
+                .IsRequired();
+        });
+
+        builder.Entity<ReleaseTask>(e =>
+        {
+            e.ToTable("release_task", "dotlab");
+            e.HasKey(x => x.Id);
+
+            e.Property(x => x.Id)
+                .ValueGeneratedOnAdd();
+            e.Property(x => x.ReleaseId).IsRequired();
+            e.Property(x => x.Key)
+                .HasMaxLength(32)
+                .IsRequired();
+            
+            e.HasOne(x => x.Release)
+                .WithMany(x => x.Tasks)
+                .HasForeignKey(x => x.ReleaseId)
+                .OnDelete(DeleteBehavior.NoAction)
                 .IsRequired();
         });
     }

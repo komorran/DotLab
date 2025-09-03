@@ -20,9 +20,11 @@ public sealed class FetchPlannedReleasesJob(
     [Queue("dotlab-jobs")]
     public async Task RunAsync(IJobCancellationToken cancellation)
     {
+        logger.LogInformation("Job '{Job}' has been started.",
+            nameof(FetchPlannedReleasesJob));
+        
         cancellation.ThrowIfCancellationRequested();
 
-        logger.LogInformation("Fetching planned releases...");
         var releases = await GetPlannedReleasesAsync();
 
         if (releases.Count == 0)
@@ -40,14 +42,16 @@ public sealed class FetchPlannedReleasesJob(
             release.Status = ReleaseStatus.Preparing;
             release.CurrentStep = ReleaseSteps.FetchingTasks;
             release.ReleaseThreadId = releasePost.Id;
+            
             dbContext.Releases.Update(release);
-
             await dbContext.SaveChangesAsync();
 
             jobClient.Enqueue<FetchTasksJob>(j =>
                 j.RunAsync(release.Id, JobCancellationToken.Null));
             
-            logger.LogInformation("Release '{Id}' started.", release.Id);
+            logger.LogInformation("Job '{Job}' for release '{Id}' has been completed.",
+                nameof(FetchPlannedReleasesJob), 
+                release.Id);
         }
     }
 

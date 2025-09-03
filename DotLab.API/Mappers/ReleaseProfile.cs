@@ -10,6 +10,7 @@ public class ReleaseProfile : Profile
     {
         // Entity -> DTO
         CreateMap<Release, ReleaseResponseDto>();
+        CreateMap<ReleaseTask, ReleaseTaskResponseDto>();
 
         // DTO -> Entity (create)
         CreateMap<ReleaseCreateDto, Release>()

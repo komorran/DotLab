@@ -169,6 +169,34 @@ namespace DotLab.Database.Migrations
                     b.ToTable("release", "dotlab");
                 });
 
+            modelBuilder.Entity("DotLab.Database.Models.Releases.ReleaseTask", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Key")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("key");
+
+                    b.Property<Guid>("ReleaseId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("release_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_release_task");
+
+                    b.HasIndex("ReleaseId")
+                        .HasDatabaseName("ix_release_task_release_id");
+
+                    b.ToTable("release_task", "dotlab");
+                });
+
             modelBuilder.Entity("DotLab.Database.Models.Version", b =>
                 {
                     b.Property<int>("Id")
@@ -209,7 +237,7 @@ namespace DotLab.Database.Migrations
                         .HasForeignKey("DotLab.Database.Models.ProjectWorkflow", "ProjectId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
-                        .HasConstraintName("fk_project_workflow_projects_project_id");
+                        .HasConstraintName("fk_project_workflow_project_project_id");
 
                     b.Navigation("Project");
                 });
@@ -224,6 +252,18 @@ namespace DotLab.Database.Migrations
                         .HasConstraintName("fk_release_versions_version_id");
 
                     b.Navigation("Version");
+                });
+
+            modelBuilder.Entity("DotLab.Database.Models.Releases.ReleaseTask", b =>
+                {
+                    b.HasOne("DotLab.Database.Models.Releases.Release", "Release")
+                        .WithMany("Tasks")
+                        .HasForeignKey("ReleaseId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired()
+                        .HasConstraintName("fk_release_task_release_release_id");
+
+                    b.Navigation("Release");
                 });
 
             modelBuilder.Entity("DotLab.Database.Models.Version", b =>
@@ -244,6 +284,11 @@ namespace DotLab.Database.Migrations
 
                     b.Navigation("Workflow")
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("DotLab.Database.Models.Releases.Release", b =>
+                {
+                    b.Navigation("Tasks");
                 });
 
             modelBuilder.Entity("DotLab.Database.Models.Version", b =>

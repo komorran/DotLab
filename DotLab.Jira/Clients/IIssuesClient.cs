@@ -20,4 +20,9 @@ public interface IIssuesClient
         string issueKey,
         [Body] TransitionRequest transitionRequest,
         CancellationToken ct = default);
+
+    [Get("/search/jql")]
+    Task<List<IssueResponse>> Search(
+        [AliasAs("jql")] string jql, 
+        CancellationToken ct = default);
 }

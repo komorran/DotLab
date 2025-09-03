@@ -1,7 +1,12 @@
+using System.Text;
 using DotLab.Database;
 using DotLab.Database.Models.Releases;
+using DotLab.Jira.Clients;
+using DotLab.Jira.Models.Issues;
 using DotLab.Mattermost.Clients;
+using DotLab.Mattermost.Models.Posts;
 using Hangfire;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 
 namespace DotLab.Jobs;
@@ -10,25 +15,126 @@ public sealed class FetchTasksJob(
     IBackgroundJobClient jobClient,
     AppDbContext dbContext,
     IPostsClient postsClient,
+    IIssuesClient issuesClient,
     ILogger<FetchTasksJob> logger
 )
 {
+    private const string SearchQuery = "component in {component} AND status = \"{status}\"";
+    
     [DisableConcurrentExecution(timeoutInSeconds: 10 * 60)]
-    [AutomaticRetry(Attempts = 3, OnAttemptsExceeded = AttemptsExceededAction.Fail)]
+    [AutomaticRetry(Attempts = 3, OnAttemptsExceeded = AttemptsExceededAction.Fail, DelaysInSeconds = [600])]
     [Queue("dotlab-jobs")]
-    public async Task RunAsync(Guid releaseId, IJobCancellationToken token)
+    public async Task RunAsync(Guid releaseId, IJobCancellationToken cancellation)
     {
-        var release = await dbContext.Releases.FindAsync(releaseId);
+        logger.LogInformation("Job '{Job}' has been started.",
+            nameof(FetchTasksJob));
         
+        cancellation.ThrowIfCancellationRequested();
+        
+        var release = await dbContext.Releases
+            .Include(x => x.Version)
+            .ThenInclude(x => x.Project)
+            .ThenInclude(x => x.Workflow)
+            .SingleOrDefaultAsync(x => x.Id == releaseId, CancellationToken.None);
+
         if (release is null)
         {
-            logger.LogWarning("Release '{ReleaseId}' not found.", releaseId);
+            logger.LogError("Release '{ReleaseId}' not found.", releaseId);
+            throw new InvalidOperationException($"Release '{releaseId}' not found.");;
+        }
+
+        if (release.CurrentStep != ReleaseSteps.FetchingTasks)
+        {
+            logger.LogInformation("Release '{ReleaseId}' is already processed.", releaseId);
+            return;       
+        }
+        
+        var tasks = await GetIssues(release);
+        if (tasks.Count == 0)
+        {
+            logger.LogInformation("No tasks found for release '{ReleaseId}'.", releaseId);
+
+            release.Status = ReleaseStatus.Failed;
+            dbContext.Releases.Update(release);
+            await dbContext.SaveChangesAsync();
+            
+            await SendFailureNotification(release);
+            
             return;
         }
 
-        release.Status = ReleaseStatus.InProgress;
+        foreach (var task in tasks)
+        {
+            logger.LogInformation("Adding task {Key} to release '{ReleaseId}'.",
+                task.Key, 
+                release.Id);
+            
+            var taskEntity = new ReleaseTask
+            {
+                ReleaseId = release.Id,
+                Key = task.Key
+            };
+            
+            dbContext.ReleaseTasks.Add(taskEntity);
+            await dbContext.SaveChangesAsync();
+        }
+
         release.CurrentStep = ReleaseSteps.CreatingBranch;
         dbContext.Releases.Update(release);
         await dbContext.SaveChangesAsync();
+        
+        await SendSuccessNotification(release, tasks);
+        
+        jobClient.Enqueue<CreateReleaseBranchJob>(j => 
+            j.RunAsync(release.Id, JobCancellationToken.Null));
+        
+        logger.LogInformation("Job '{Job}' for release '{Id}' has been completed",
+            nameof(FetchTasksJob), 
+            release.Id);
+    }
+    
+    private async Task<List<IssueResponse>> GetIssues(Release release)
+    {
+        var jql = SearchQuery
+            .Replace("{component}", release.Version.Project.JiraComponentName)
+            .Replace("{status}", release.Version.Project.Workflow.ReadyToReleaseStatusName);
+        
+        return await issuesClient.Search(jql, CancellationToken.None);
+    }
+    
+    private async Task SendFailureNotification(Release release)
+    {
+        var post = new PostCreateRequest
+        {
+            ChannelId = release.Version.Project.NotificationsChannelId,
+            RootId = release.ReleaseThreadId,
+            Message = $"No tasks found for release '{release.Version.Name}'. Please check Jira."
+        };
+        await postsClient.CreatePostAsync(post);
+    }
+
+    private async Task SendSuccessNotification(Release release, List<IssueResponse> tasks)
+    {
+        if (release.ReleaseThreadId is null)
+        {
+            logger.LogError("Release thread id is null for release {ReleaseId}.", release.Id);
+            throw new InvalidOperationException($"Release thread id is null for release {release.Id}.");
+        }
+
+        var stringBuilder = new StringBuilder();
+        stringBuilder.AppendLine("Tasks for release:");
+        foreach (var task in tasks)
+        {
+            stringBuilder.AppendLine($"- [{task.Key}]({task.Self})");
+        }
+        
+        var post = new PostCreateRequest
+        {
+            ChannelId = release.Version.Project.NotificationsChannelId,
+            RootId = release.ReleaseThreadId,
+            Message = stringBuilder.ToString()
+        };
+        
+        await postsClient.CreatePostAsync(post);
     }
 }

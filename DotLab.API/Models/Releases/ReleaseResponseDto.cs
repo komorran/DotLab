@@ -34,4 +34,7 @@ public class ReleaseResponseDto
 
     [JsonPropertyName("merge_request_id")]
     public int? MergeRequestId { get; init; }
+
+    [JsonPropertyName("tasks")]
+    public List<ReleaseTaskResponseDto> Tasks { get; set; } = [];
 }

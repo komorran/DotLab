@@ -16,12 +16,14 @@ public class ReleaseController(AppDbContext dbContext, IMapper mapper) : Control
     [HttpGet]
     public async Task<ActionResult<List<ReleaseResponseDto>>> GetAllReleases(CancellationToken ct)
         => await dbContext.Releases
+            .Include(x => x.Tasks)
             .ProjectTo<ReleaseResponseDto>(mapper.ConfigurationProvider)
             .ToListAsync(ct);
     
     [HttpGet("{id}", Name = "GetReleaseById")]
     public async Task<ActionResult<ReleaseResponseDto>> GetById(Guid id, CancellationToken ct)
         => await dbContext.Releases
+            .Include(x => x.Tasks)
             .Where(p => p.Id == id)
             .ProjectTo<ReleaseResponseDto>(mapper.ConfigurationProvider)
             .SingleOrDefaultAsync(ct) is { } dto

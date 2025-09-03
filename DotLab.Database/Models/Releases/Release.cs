@@ -7,6 +7,8 @@ public sealed class Release
     public int VersionId { get; set; }
 
     public required Version Version { get; init; }
+    
+    public List<ReleaseTask> Tasks { get; init; } = [];
 
     public DateTimeOffset Created { get; init; }
 
