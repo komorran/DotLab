@@ -121,7 +121,8 @@ public class ProjectControllerTests
                 ReadyToReleaseStatusId = "R",
                 FinalStatusName = "F",
                 FinalStatusId = "F"
-            }
+            },
+            GitProjectUrl = "https://gitlab.com/test/testproject"
         };
 
         var result = await controller.CreateProject(dto, CancellationToken.None);
@@ -153,7 +154,8 @@ public class ProjectControllerTests
                 ReadyToReleaseStatusId = "RDY",
                 FinalStatusName = "Done",
                 FinalStatusId = "DONE"
-            }
+            },
+            GitProjectUrl = "https://gitlab.com/test/testproject"
         };
 
         var action = await controller.CreateProject(dto, CancellationToken.None);
@@ -202,7 +204,8 @@ public class ProjectControllerTests
                 ReadyToReleaseStatusId = "RID",
                 FinalStatusName = "F",
                 FinalStatusId = "FID"
-            }
+            },
+            GitProjectUrl = "https://gitlab.com/test/testproject"       
         };
 
         var action = await controller.CreateProject(dto, CancellationToken.None);

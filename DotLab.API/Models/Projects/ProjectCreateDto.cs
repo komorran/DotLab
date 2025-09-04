@@ -16,6 +16,9 @@ public class ProjectCreateDto
     [JsonPropertyName("gitlab_repository_id")]
     public int GitlabRepositoryId { get; init; }
 
+    [JsonPropertyName("git_project_url")]
+    public required string GitProjectUrl { get; init; }
+
     [JsonPropertyName("notifications_channel_id")]
     public required string NotificationsChannelId { get; init; }
 
