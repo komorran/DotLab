@@ -5,5 +5,7 @@ public enum ReleaseSteps
     Init,
     FetchingTasks,
     CreatingBranch,
+    CreatingMergeRequest,
+    PassingTests,
     Done
 }

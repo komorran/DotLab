@@ -51,6 +51,7 @@ public class ProjectControllerTests
             JiraProjectId = 123,
             JiraComponentName = "DL-Component",
             GitlabRepositoryId = 456,
+            GitProjectUrl = "https://gitlab.com/dotlab/dotlab",
             NotificationsChannelId = "channel-1",
             Workflow = new ProjectWorkflow
             {

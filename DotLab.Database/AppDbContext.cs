@@ -28,6 +28,7 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
             e.Property(x => x.Created)
                 .HasDefaultValueSql("now()");
             e.Property(x => x.ReleaseThreadId).HasMaxLength(64);
+            e.Property(x => x.ReleaseBranchName).HasMaxLength(64);
             e.Property(x => x.Status)
                 .HasConversion<string>()
                 .HasMaxLength(64)
@@ -63,6 +64,9 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
                 .IsRequired();
             e.Property(x => x.NotificationsChannelId)
                 .HasMaxLength(64)
+                .IsRequired();
+            e.Property(x => x.GitProjectUrl)
+                .HasMaxLength(256)
                 .IsRequired();
             e.Property(x => x.GitlabRepositoryId).IsRequired();
             e.Property(x => x.JiraProjectId).IsRequired();

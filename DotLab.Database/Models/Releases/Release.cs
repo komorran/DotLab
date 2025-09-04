@@ -24,5 +24,7 @@ public sealed class Release
 
     public string? ReleaseThreadId { get; set; }
 
+    public string? ReleaseBranchName { get; set; }
+
     public int? MergeRequestId { get; set; }
 }

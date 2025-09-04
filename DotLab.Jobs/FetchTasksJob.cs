@@ -26,8 +26,9 @@ public sealed class FetchTasksJob(
     [Queue("dotlab-jobs")]
     public async Task RunAsync(Guid releaseId, IJobCancellationToken cancellation)
     {
-        logger.LogInformation("Job '{Job}' has been started.",
-            nameof(FetchTasksJob));
+        logger.LogInformation("Job '{Job}' has been started for release ''{Id}.",
+            nameof(FetchTasksJob),
+            releaseId);
         
         cancellation.ThrowIfCancellationRequested();
         
@@ -85,6 +86,7 @@ public sealed class FetchTasksJob(
         
         await SendSuccessNotification(release, tasks);
         
+        logger.LogInformation("Enqueuing job '{Job}' for release '{Id}'.", nameof(CreateReleaseBranchJob), release.Id);
         jobClient.Enqueue<CreateReleaseBranchJob>(j => 
             j.RunAsync(release.Id, JobCancellationToken.Null));
         

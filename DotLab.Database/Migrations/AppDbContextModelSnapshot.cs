@@ -31,6 +31,12 @@ namespace DotLab.Database.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
 
+                    b.Property<string>("GitProjectUrl")
+                        .IsRequired()
+                        .HasMaxLength(256)
+                        .HasColumnType("character varying(256)")
+                        .HasColumnName("git_project_url");
+
                     b.Property<int>("GitlabRepositoryId")
                         .HasColumnType("integer")
                         .HasColumnName("gitlab_repository_id");
@@ -144,6 +150,11 @@ namespace DotLab.Database.Migrations
                     b.Property<DateTimeOffset>("PlannedStart")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("planned_start");
+
+                    b.Property<string>("ReleaseBranchName")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("release_branch_name");
 
                     b.Property<string>("ReleaseThreadId")
                         .HasMaxLength(64)

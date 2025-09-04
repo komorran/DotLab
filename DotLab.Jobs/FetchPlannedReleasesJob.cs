@@ -39,13 +39,14 @@ public sealed class FetchPlannedReleasesJob(
             
             var releasePost = await CreateReleaseThreadAsync(release);
             
-            release.Status = ReleaseStatus.Preparing;
+            release.Status = ReleaseStatus.InProgress;
             release.CurrentStep = ReleaseSteps.FetchingTasks;
             release.ReleaseThreadId = releasePost.Id;
             
             dbContext.Releases.Update(release);
             await dbContext.SaveChangesAsync();
 
+            logger.LogInformation("Enqueuing job '{Job}' for release '{Id}'.", nameof(FetchTasksJob), release.Id);
             jobClient.Enqueue<FetchTasksJob>(j =>
                 j.RunAsync(release.Id, JobCancellationToken.Null));
             
