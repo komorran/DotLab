@@ -21,7 +21,7 @@ public sealed class FetchTasksJob(
 {
     private const string SearchQuery = "component in {component} AND status = \"{status}\"";
     
-    [DisableConcurrentExecution(timeoutInSeconds: 10 * 60)]
+    [DisableConcurrentExecution(timeoutInSeconds: 10)]
     [AutomaticRetry(Attempts = 3, OnAttemptsExceeded = AttemptsExceededAction.Fail, DelaysInSeconds = [600])]
     [Queue("dotlab-jobs")]
     public async Task RunAsync(Guid releaseId, IJobCancellationToken cancellation)

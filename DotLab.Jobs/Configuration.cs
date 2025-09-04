@@ -1,3 +1,4 @@
+using DotLab.Jobs.Filters;
 using Hangfire;
 using Hangfire.PostgreSql;
 using Microsoft.AspNetCore.Builder;
@@ -14,7 +15,7 @@ public static class Configuration
         var cs = builder.Configuration.GetConnectionString("Hangfire")!;
         var schema = builder.Configuration["Hangfire:Schema"] ?? "hangfire";
 
-        builder.Services.AddHangfire(cfg => cfg
+        builder.Services.AddHangfire((sp, cfg) => cfg
             .SetDataCompatibilityLevel(CompatibilityLevel.Version_180)
             .UseSimpleAssemblyNameTypeSerializer()
             .UseRecommendedSerializerSettings()
@@ -29,6 +30,8 @@ public static class Configuration
                     InvisibilityTimeout      = TimeSpan.FromMinutes(5)
                 }
             )
+            .UseFilter(new NotifyOnFailureFilter(sp.GetRequiredService<IServiceScopeFactory>()))
+            .UseFilter(new NotifyOnRetryFilter(sp.GetRequiredService<IServiceScopeFactory>()))
         );
 
         builder.Services.AddHangfireServer(options => {
