@@ -44,11 +44,15 @@ public sealed class FetchTasksJob(
             throw new InvalidOperationException($"Release '{releaseId}' not found.");;
         }
 
-        if (release.CurrentStep != ReleaseSteps.FetchingTasks)
+        if (release.CurrentStep is not (ReleaseSteps.Init or ReleaseSteps.FetchingTasks))
         {
             logger.LogInformation("Release '{ReleaseId}' is already processed.", releaseId);
-            return;       
+            return;
         }
+        
+        release.CurrentStep = ReleaseSteps.FetchingTasks;
+        dbContext.Releases.Update(release);
+        await dbContext.SaveChangesAsync();
         
         var tasks = await GetIssues(release);
         if (tasks.Count == 0)
@@ -79,10 +83,6 @@ public sealed class FetchTasksJob(
             dbContext.ReleaseTasks.Add(taskEntity);
             await dbContext.SaveChangesAsync();
         }
-
-        release.CurrentStep = ReleaseSteps.CreatingBranch;
-        dbContext.Releases.Update(release);
-        await dbContext.SaveChangesAsync();
         
         await SendSuccessNotification(release, tasks);
         

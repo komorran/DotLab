@@ -44,11 +44,15 @@ public class CreateReleaseBranchJob(
             throw new InvalidOperationException($"Release '{releaseId}' not found.");
         }
 
-        if (release.CurrentStep != ReleaseSteps.CreatingBranch)
+        if (release.CurrentStep is not (ReleaseSteps.FetchingTasks or ReleaseSteps.CreatingMergeRequest))
         {
             logger.LogInformation("Release '{ReleaseId}' is already processed.", releaseId);
             return;
         }
+        
+        release.CurrentStep = ReleaseSteps.CreatingBranch;
+        dbContext.Releases.Update(release);
+        await dbContext.SaveChangesAsync();
 
         var repositoryPath = await CloneRepository(release);
         var releaseBranchName = "release/" + release.Version.Name;

@@ -40,7 +40,6 @@ public sealed class FetchPlannedReleasesJob(
             var releasePost = await CreateReleaseThreadAsync(release);
             
             release.Status = ReleaseStatus.InProgress;
-            release.CurrentStep = ReleaseSteps.FetchingTasks;
             release.ReleaseThreadId = releasePost.Id;
             
             dbContext.Releases.Update(release);

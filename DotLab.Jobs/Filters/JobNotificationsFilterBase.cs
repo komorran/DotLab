@@ -18,13 +18,10 @@ public abstract class JobNotificationsFilterBase(IServiceScopeFactory scopeFacto
         action(sp, logger);
     }
 
-    protected bool TryResolveTarget(IServiceProvider sp, Guid? releaseId, out string? channelId, out string? rootId,
-        out string? releaseName)
+    protected static JobReleaseInfo? TryResolveTarget(IServiceProvider sp, Guid? releaseId)
     {
-        channelId = null;
-        rootId = null;
-        releaseName = null;
-
+        JobReleaseInfo? releaseInfo = null;
+        
         if (releaseId.HasValue)
         {
             var db = sp.GetRequiredService<AppDbContext>();
@@ -35,16 +32,20 @@ public abstract class JobNotificationsFilterBase(IServiceScopeFactory scopeFacto
 
             if (release is not null)
             {
-                channelId = release.Version.Project.NotificationsChannelId;
-                rootId = release.ReleaseThreadId;
-                releaseName = release.Version.Name;
+                releaseInfo = new JobReleaseInfo
+                {
+                    ReleaseId = release.Id,
+                    ReleaseName = release.Version.Project.Name,
+                    NotificationChannelId = release.Version.Project.NotificationsChannelId,
+                    NotificationRootId = release.ReleaseThreadId
+                };
             }
         }
 
-        return !string.IsNullOrWhiteSpace(channelId);
+        return releaseInfo;
     }
 
-    protected void SendPost(IServiceProvider sp, string channelId, string? rootId, string message)
+    protected static void SendPost(IServiceProvider sp, string channelId, string? rootId, string message)
     {
         var posts = sp.GetRequiredService<MattermostPostsClient>();
         var post = new PostCreateRequest
@@ -56,62 +57,62 @@ public abstract class JobNotificationsFilterBase(IServiceScopeFactory scopeFacto
         posts.CreatePostAsync(post).GetAwaiter().GetResult();
     }
 
-    protected string Render(JobNotificationMessage msg, bool useBoldLabels = false)
+    protected static string PrepareMattermostMessage(JobNotificationMessage msg)
     {
         var sb = new System.Text.StringBuilder();
         sb.AppendLine(msg.Title);
         if (!string.IsNullOrEmpty(msg.ReleaseName))
         {
-            sb.AppendLine(FormatLine("Release", msg.ReleaseName!, useBoldLabels, wrapValueInBackticks: true));
+            sb.AppendLine(FormatLine("Release", msg.ReleaseName!));
         }
         if (msg.ReleaseId.HasValue)
         {
-            sb.AppendLine(FormatLine("ReleaseId", msg.ReleaseId.ToString()!, useBoldLabels, wrapValueInBackticks: true));
+            sb.AppendLine(FormatLine("ReleaseId", msg.ReleaseId.ToString()!));
         }
         if (!string.IsNullOrWhiteSpace(msg.JobId))
         {
-            sb.AppendLine(FormatLine("JobId", msg.JobId!, useBoldLabels, wrapValueInBackticks: true));
+            sb.AppendLine(FormatLine("JobId", msg.JobId!));
         }
         if (!string.IsNullOrWhiteSpace(msg.JobName))
         {
-            sb.AppendLine(FormatLine("Job", msg.JobName!, useBoldLabels, wrapValueInBackticks: true));
+            sb.AppendLine(FormatLine("Job", msg.JobName!));
         }
         if (!string.IsNullOrWhiteSpace(msg.ExceptionSummary))
         {
-            sb.AppendLine(FormatLine("Exception", msg.ExceptionSummary!, useBoldLabels, wrapValueInBackticks: true));
+            sb.AppendLine(FormatLine("Exception", msg.ExceptionSummary!));
         }
         if (msg.Attempt.HasValue)
         {
-            if (msg.Attempt.HasValue && msg.MaxAttempts.HasValue && msg.Attempt > 0 && msg.MaxAttempts > 0)
+            if (msg is { Attempt: > 0, MaxAttempts: > 0 })
             {
-                sb.AppendLine(FormatLine("Attempt", $"{msg.Attempt}/{msg.MaxAttempts}", useBoldLabels, wrapValueInBackticks: true));
+                sb.AppendLine(FormatLine("Attempt", $"{msg.Attempt}/{msg.MaxAttempts}"));
                 var remaining = Math.Max(0, (msg.MaxAttempts ?? 0) - (msg.Attempt ?? 0));
-                sb.AppendLine(FormatLine("Remaining", remaining.ToString(), useBoldLabels, wrapValueInBackticks: true));
+                sb.AppendLine(FormatLine("Remaining", remaining.ToString()));
             }
             else if (msg.Attempt > 0)
             {
-                sb.AppendLine(FormatLine("Attempt", msg.Attempt.ToString()!, useBoldLabels, wrapValueInBackticks: true));
+                sb.AppendLine(FormatLine("Attempt", msg.Attempt.ToString()!));
             }
         }
         if (msg.NextRunAt is { } dt && dt != default)
         {
-            sb.AppendLine(FormatLine("Next run at", dt.ToString("yyyy-MM-dd HH:mm:ss zzz"), useBoldLabels, wrapValueInBackticks: true));
+            sb.AppendLine(FormatLine("Next run at", dt.ToLocalTime().ToString("yyyy-MM-dd HH:mm:ss zzz")));
         }
         if (!string.IsNullOrWhiteSpace(msg.Reason))
         {
-            sb.AppendLine(FormatLine("Reason", msg.Reason!, useBoldLabels, wrapValueInBackticks: true));
+            sb.AppendLine(FormatLine("Reason", msg.Reason!));
         }
         return sb.ToString();
     }
 
-    private static string FormatLine(string label, string value, bool bold, bool wrapValueInBackticks)
+    private static string FormatLine(string label, string value)
     {
-        var labelText = bold ? $"**{label}:**" : label + ":";
-        var valueText = wrapValueInBackticks ? $"`{value}`" : value;
+        var labelText = $"**{label}:**";
+        var valueText = $"`{value}`";
         return $"• {labelText} {valueText}";
     }
 
-    protected Guid? ExtractReleaseId(IReadOnlyList<object> args)
+    protected static Guid? ExtractReleaseId(IReadOnlyList<object> args)
     {
         foreach (var arg in args)
         {
@@ -129,7 +130,7 @@ public abstract class JobNotificationsFilterBase(IServiceScopeFactory scopeFacto
         return null;
     }
 
-    protected string GetJobName(Job? job)
+    protected static string GetJobName(Job? job)
     {
         if (job is null)
         {

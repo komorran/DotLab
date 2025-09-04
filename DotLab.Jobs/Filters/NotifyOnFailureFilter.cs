@@ -23,7 +23,8 @@ public sealed class NotifyOnFailureFilter(IServiceScopeFactory scopeFactory)
                 var args = job?.Args ?? [];
                 var releaseId = ExtractReleaseId(args);
 
-                if (!TryResolveTarget(sp, releaseId, out var channelId, out var rootId, out var releaseName))
+                var releaseInfo = TryResolveTarget(sp, releaseId);
+                if (releaseInfo is null)
                 {
                     logger.LogWarning("No channel to post failure notification for job {JobId}.", jobId);
                     return;
@@ -31,16 +32,21 @@ public sealed class NotifyOnFailureFilter(IServiceScopeFactory scopeFactory)
 
                 var message = new JobNotificationMessage
                 {
-                    Title = "❌ **Job failed**",
-                    ReleaseName = releaseName,
+                    Title = ":red_circle: **Job failed**",
+                    ReleaseName = releaseInfo.ReleaseName,
                     ReleaseId = releaseId,
                     JobId = jobId,
                     JobName = GetJobName(job),
                     ExceptionSummary = $"{failed.Exception.GetType().Name}: {failed.Exception.Message}"
                 };
 
-                var text = Render(message, useBoldLabels: false);
-                SendPost(sp, channelId!, rootId, text);
+                var text = PrepareMattermostMessage(message);
+                SendPost(
+                    sp,
+                    releaseInfo.NotificationChannelId!,
+                    releaseInfo.NotificationRootId,
+                    text
+                );
             }
             catch (Exception ex)
             {

@@ -22,7 +22,7 @@ public sealed class NotifyOnRetryFilter(IServiceScopeFactory scopeFactory)
         var maxStr = context.Connection.GetJobParameter(jobId, "RetryAttempts");
         int.TryParse(attemptStr, out var attempt);
         int.TryParse(maxStr, out var maxAttempts);
-        
+
         if (maxAttempts <= 0)
         {
             maxAttempts = ResolveMaxAttempts(context.BackgroundJob.Job);
@@ -42,7 +42,8 @@ public sealed class NotifyOnRetryFilter(IServiceScopeFactory scopeFactory)
                 var args = job?.Args ?? [];
                 var releaseId = ExtractReleaseId(args);
 
-                if (!TryResolveTarget(sp, releaseId, out var channelId, out var rootId, out var releaseName))
+                var releaseInfo = TryResolveTarget(sp, releaseId);
+                if (releaseInfo is null)
                 {
                     logger.LogWarning("No channel to post retry notification for job {JobId}.", jobId);
                     return;
@@ -50,8 +51,8 @@ public sealed class NotifyOnRetryFilter(IServiceScopeFactory scopeFactory)
 
                 var message = new JobNotificationMessage
                 {
-                    Title = "⚠️ **Job retry scheduled**",
-                    ReleaseName = releaseName,
+                    Title = ":large_yellow_circle: **Job retry scheduled**",
+                    ReleaseName = releaseInfo.ReleaseName,
                     ReleaseId = releaseId,
                     JobId = jobId,
                     JobName = GetJobName(job),
@@ -61,8 +62,13 @@ public sealed class NotifyOnRetryFilter(IServiceScopeFactory scopeFactory)
                     Reason = scheduled.Reason
                 };
 
-                var text = Render(message, useBoldLabels: true);
-                SendPost(sp, channelId!, rootId, text);
+                var text = PrepareMattermostMessage(message);
+                SendPost(
+                    sp,
+                    releaseInfo.NotificationChannelId!,
+                    releaseInfo.NotificationRootId,
+                    text
+                );
             }
             catch (Exception ex)
             {
@@ -70,18 +76,18 @@ public sealed class NotifyOnRetryFilter(IServiceScopeFactory scopeFactory)
             }
         });
     }
-    
+
     public void OnStateUnapplied(ApplyStateContext context, IWriteOnlyTransaction transaction)
     {
     }
-    
+
     private static int ResolveMaxAttempts(Job job)
     {
         var methodAttr = job.Method?
             .GetCustomAttributes(true)
             .OfType<AutomaticRetryAttribute>()
             .FirstOrDefault();
-        
+
         if (methodAttr is not null)
         {
             return methodAttr.Attempts;
@@ -91,7 +97,7 @@ public sealed class NotifyOnRetryFilter(IServiceScopeFactory scopeFactory)
             .GetCustomAttributes(true)
             .OfType<AutomaticRetryAttribute>()
             .FirstOrDefault();
-        
+
         if (typeAttr is not null)
         {
             return typeAttr.Attempts;
@@ -102,7 +108,7 @@ public sealed class NotifyOnRetryFilter(IServiceScopeFactory scopeFactory)
             .OfType<AutomaticRetryAttribute>()
             .OrderByDescending(a => a.Order)
             .FirstOrDefault();
-        
+
         if (globalAttr is not null)
         {
             return globalAttr.Attempts;
