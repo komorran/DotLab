@@ -1,4 +1,3 @@
-using System.Text;
 using Hangfire.States;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -30,23 +29,18 @@ public sealed class NotifyOnFailureFilter(IServiceScopeFactory scopeFactory)
                     return;
                 }
 
-                var sb = new StringBuilder();
-                sb.AppendLine("❌ Job failed");
-                if (!string.IsNullOrEmpty(releaseName))
+                var message = new JobNotificationMessage
                 {
-                    sb.AppendLine($"• Release: {releaseName}");
-                }
+                    Title = "❌ **Job failed**",
+                    ReleaseName = releaseName,
+                    ReleaseId = releaseId,
+                    JobId = jobId,
+                    JobName = GetJobName(job),
+                    ExceptionSummary = $"{failed.Exception.GetType().Name}: {failed.Exception.Message}"
+                };
 
-                if (releaseId.HasValue)
-                {
-                    sb.AppendLine($"• ReleaseId: {releaseId}");
-                }
-
-                sb.AppendLine($"• JobId: {jobId}");
-                sb.AppendLine($"• Job: {GetJobName(job)}");
-                sb.AppendLine($"• Exception: `{failed.Exception.GetType().Name}: {failed.Exception.Message}`");
-
-                SendPost(sp, channelId!, rootId, sb.ToString());
+                var text = Render(message, useBoldLabels: false);
+                SendPost(sp, channelId!, rootId, text);
             }
             catch (Exception ex)
             {

@@ -56,6 +56,61 @@ public abstract class JobNotificationsFilterBase(IServiceScopeFactory scopeFacto
         posts.CreatePostAsync(post).GetAwaiter().GetResult();
     }
 
+    protected string Render(JobNotificationMessage msg, bool useBoldLabels = false)
+    {
+        var sb = new System.Text.StringBuilder();
+        sb.AppendLine(msg.Title);
+        if (!string.IsNullOrEmpty(msg.ReleaseName))
+        {
+            sb.AppendLine(FormatLine("Release", msg.ReleaseName!, useBoldLabels, wrapValueInBackticks: true));
+        }
+        if (msg.ReleaseId.HasValue)
+        {
+            sb.AppendLine(FormatLine("ReleaseId", msg.ReleaseId.ToString()!, useBoldLabels, wrapValueInBackticks: true));
+        }
+        if (!string.IsNullOrWhiteSpace(msg.JobId))
+        {
+            sb.AppendLine(FormatLine("JobId", msg.JobId!, useBoldLabels, wrapValueInBackticks: true));
+        }
+        if (!string.IsNullOrWhiteSpace(msg.JobName))
+        {
+            sb.AppendLine(FormatLine("Job", msg.JobName!, useBoldLabels, wrapValueInBackticks: true));
+        }
+        if (!string.IsNullOrWhiteSpace(msg.ExceptionSummary))
+        {
+            sb.AppendLine(FormatLine("Exception", msg.ExceptionSummary!, useBoldLabels, wrapValueInBackticks: true));
+        }
+        if (msg.Attempt.HasValue)
+        {
+            if (msg.Attempt.HasValue && msg.MaxAttempts.HasValue && msg.Attempt > 0 && msg.MaxAttempts > 0)
+            {
+                sb.AppendLine(FormatLine("Attempt", $"{msg.Attempt}/{msg.MaxAttempts}", useBoldLabels, wrapValueInBackticks: true));
+                var remaining = Math.Max(0, (msg.MaxAttempts ?? 0) - (msg.Attempt ?? 0));
+                sb.AppendLine(FormatLine("Remaining", remaining.ToString(), useBoldLabels, wrapValueInBackticks: true));
+            }
+            else if (msg.Attempt > 0)
+            {
+                sb.AppendLine(FormatLine("Attempt", msg.Attempt.ToString()!, useBoldLabels, wrapValueInBackticks: true));
+            }
+        }
+        if (msg.NextRunAt is { } dt && dt != default)
+        {
+            sb.AppendLine(FormatLine("Next run at", dt.ToString("yyyy-MM-dd HH:mm:ss zzz"), useBoldLabels, wrapValueInBackticks: true));
+        }
+        if (!string.IsNullOrWhiteSpace(msg.Reason))
+        {
+            sb.AppendLine(FormatLine("Reason", msg.Reason!, useBoldLabels, wrapValueInBackticks: true));
+        }
+        return sb.ToString();
+    }
+
+    private static string FormatLine(string label, string value, bool bold, bool wrapValueInBackticks)
+    {
+        var labelText = bold ? $"**{label}:**" : label + ":";
+        var valueText = wrapValueInBackticks ? $"`{value}`" : value;
+        return $"• {labelText} {valueText}";
+    }
+
     protected Guid? ExtractReleaseId(IReadOnlyList<object> args)
     {
         foreach (var arg in args)

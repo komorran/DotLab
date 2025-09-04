@@ -1,4 +1,3 @@
-using System.Text;
 using Hangfire.Common;
 using Hangfire;
 using Hangfire.States;
@@ -49,47 +48,25 @@ public sealed class NotifyOnRetryFilter(IServiceScopeFactory scopeFactory)
                     return;
                 }
 
-                var sb = new StringBuilder();
-                sb.AppendLine("⚠️ **Job retry scheduled**");
-                if (!string.IsNullOrEmpty(releaseName))
+                var message = new JobNotificationMessage
                 {
-                    sb.AppendLine($"• **Release:** `{releaseName}`");
-                }
+                    Title = "⚠️ **Job retry scheduled**",
+                    ReleaseName = releaseName,
+                    ReleaseId = releaseId,
+                    JobId = jobId,
+                    JobName = GetJobName(job),
+                    Attempt = attempt,
+                    MaxAttempts = maxAttempts,
+                    NextRunAt = scheduled.EnqueueAt,
+                    Reason = scheduled.Reason
+                };
 
-                if (releaseId.HasValue)
-                {
-                    sb.AppendLine($"• **ReleaseId:** `{releaseId}`");
-                }
-
-                sb.AppendLine($"• **JobId:** `{jobId}`");
-                sb.AppendLine($"• **Job:** `{GetJobName(job)}`");
-                if (attempt > 0 && maxAttempts > 0)
-                {
-                    sb.AppendLine($"• **Attempt:** `{attempt}/{maxAttempts}`");
-                    var remaining = Math.Max(0, maxAttempts - attempt);
-                    sb.AppendLine($"• **Remaining:** `{remaining}`");
-                }
-                else if (attempt > 0)
-                {
-                    sb.AppendLine($"• **Attempt:** `{attempt}`");
-                }
-
-                if (scheduled.EnqueueAt != default)
-                {
-                    sb.AppendLine($"• **Next run at:** `{scheduled.EnqueueAt:yyyy-MM-dd HH:mm:ss zzz}`");
-                }
-
-                if (!string.IsNullOrWhiteSpace(scheduled.Reason))
-                {
-                    sb.AppendLine($"• **Reason:** `{scheduled.Reason}`");
-                }
-
-                SendPost(sp, channelId!, rootId, sb.ToString());
+                var text = Render(message, useBoldLabels: true);
+                SendPost(sp, channelId!, rootId, text);
             }
             catch (Exception ex)
             {
-                var logger2 = sp.GetRequiredService<ILoggerFactory>().CreateLogger<NotifyOnRetryFilter>();
-                logger2.LogError(ex, "Failed to send retry notification.");
+                logger.LogError(ex, "Failed to send retry notification.");
             }
         });
     }
