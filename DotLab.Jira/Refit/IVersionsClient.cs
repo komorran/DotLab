@@ -1,7 +1,7 @@
 using DotLab.Jira.Models.Versions;
 using Refit;
 
-namespace DotLab.Jira.Clients;
+namespace DotLab.Jira.Refit;
 
 public interface IVersionsClient
 {

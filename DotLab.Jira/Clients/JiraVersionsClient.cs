@@ -1,13 +1,12 @@
 using System.Net;
 using DotLab.Clients.Base;
 using DotLab.Clients.Base.Exceptions;
-using DotLab.Jira.Clients;
 using DotLab.Jira.Models.Versions;
-using Refit;
+using DotLab.Jira.Refit;
 
-namespace DotLab.Jira.Services;
+namespace DotLab.Jira.Clients;
 
-public sealed class VersionsService(IVersionsClient api) : IntegrationService
+public sealed class JiraVersionsClient(IVersionsClient api) : IntegrationService
 {
     public async Task<VersionResponse?> TryGetAsync(long versionId, CancellationToken ct = default)
     {

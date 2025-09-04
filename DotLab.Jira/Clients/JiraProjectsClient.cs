@@ -1,12 +1,12 @@
 using System.Net;
 using DotLab.Clients.Base;
 using DotLab.Clients.Base.Exceptions;
-using DotLab.Jira.Clients;
 using DotLab.Jira.Models.Projects;
+using DotLab.Jira.Refit;
 
-namespace DotLab.Jira.Services;
+namespace DotLab.Jira.Clients;
 
-public sealed class ProjectsService(IProjectsClient api) : IntegrationService
+public sealed class JiraProjectsClient(IProjectsClient api) : IntegrationService
 {
     public async Task<ProjectGetStatusesResponse> GetAllProjectStatusesAsync(string projectIdOrKey,
         CancellationToken ct = default)

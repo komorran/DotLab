@@ -1,6 +1,6 @@
 using DotLab.Database;
+using DotLab.Mattermost.Clients;
 using DotLab.Mattermost.Models.Posts;
-using DotLab.Mattermost.Services;
 using Hangfire.Common;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -46,7 +46,7 @@ public abstract class JobNotificationsFilterBase(IServiceScopeFactory scopeFacto
 
     protected void SendPost(IServiceProvider sp, string channelId, string? rootId, string message)
     {
-        var posts = sp.GetRequiredService<PostsService>();
+        var posts = sp.GetRequiredService<MattermostPostsClient>();
         var post = new PostCreateRequest
         {
             ChannelId = channelId,

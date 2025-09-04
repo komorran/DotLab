@@ -1,7 +1,7 @@
 using DotLab.Gitlab.Models.Branches;
 using Refit;
 
-namespace DotLab.Gitlab.Clients;
+namespace DotLab.Gitlab.Refit;
 
 public interface IBranchesClient
 {

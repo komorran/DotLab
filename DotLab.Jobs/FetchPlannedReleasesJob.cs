@@ -1,7 +1,7 @@
 using DotLab.Database;
 using DotLab.Database.Models.Releases;
+using DotLab.Mattermost.Clients;
 using DotLab.Mattermost.Models.Posts;
-using DotLab.Mattermost.Services;
 using Hangfire;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
@@ -11,12 +11,12 @@ namespace DotLab.Jobs;
 public sealed class FetchPlannedReleasesJob(
     IBackgroundJobClient jobClient,
     AppDbContext dbContext,
-    PostsService postsService,
+    MattermostPostsClient mattermostPostsClient,
     ILogger<FetchPlannedReleasesJob> logger
 )
 {
     [DisableConcurrentExecution(timeoutInSeconds: 10)]
-    [AutomaticRetry(Attempts = 3, OnAttemptsExceeded = AttemptsExceededAction.Fail)]
+    [AutomaticRetry(Attempts = 3, OnAttemptsExceeded = AttemptsExceededAction.Fail, DelaysInSeconds = [30])]
     [Queue("dotlab-jobs")]
     public async Task RunAsync(IJobCancellationToken cancellation)
     {
@@ -72,6 +72,6 @@ public sealed class FetchPlannedReleasesJob(
             ChannelId = release.Version.Project.NotificationsChannelId,
             Message = $"Release '{release.Version.Name}'."
         };
-        return await postsService.CreatePostAsync(request);
+        return await mattermostPostsClient.CreatePostAsync(request);
     }
 }

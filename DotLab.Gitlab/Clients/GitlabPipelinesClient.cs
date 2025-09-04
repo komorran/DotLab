@@ -1,16 +1,16 @@
 using System.Net;
 using DotLab.Clients.Base;
 using DotLab.Clients.Base.Exceptions;
-using DotLab.Gitlab.Clients;
 using DotLab.Gitlab.Models.Pipelines;
+using DotLab.Gitlab.Refit;
 
-namespace DotLab.Gitlab.Services;
+namespace DotLab.Gitlab.Clients;
 
-public sealed class PipelinesService : IntegrationService
+public sealed class GitlabPipelinesClient : IntegrationService
 {
     private readonly IPipelinesClient _api;
 
-    public PipelinesService(IPipelinesClient api)
+    public GitlabPipelinesClient(IPipelinesClient api)
     {
         _api = api;
     }

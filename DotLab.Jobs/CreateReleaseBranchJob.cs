@@ -1,10 +1,10 @@
 using System.Text;
 using DotLab.Database;
 using DotLab.Database.Models.Releases;
-using DotLab.Gitlab.Services.Git;
-using DotLab.Jira.Services;
+using DotLab.Gitlab.Clients.Git;
+using DotLab.Jira.Clients;
+using DotLab.Mattermost.Clients;
 using DotLab.Mattermost.Models.Posts;
-using DotLab.Mattermost.Services;
 using Hangfire;
 using LibGit2Sharp;
 using Microsoft.EntityFrameworkCore;
@@ -15,13 +15,13 @@ namespace DotLab.Jobs;
 public class CreateReleaseBranchJob(
     IBackgroundJobClient jobClient,
     AppDbContext dbContext,
-    IGitRepositoryService gitRepositoryService,
-    IssuesService issuesService,
-    PostsService postsService,
+    IGitRepositoryClient gitRepositoryClient,
+    JiraIssuesClient jiraIssuesClient,
+    MattermostPostsClient mattermostPostsClient,
     ILogger<FetchTasksJob> logger)
 {
     [DisableConcurrentExecution(timeoutInSeconds: 10)]
-    [AutomaticRetry(Attempts = 3, OnAttemptsExceeded = AttemptsExceededAction.Fail)]
+    [AutomaticRetry(Attempts = 3, OnAttemptsExceeded = AttemptsExceededAction.Fail, DelaysInSeconds = [30])]
     [Queue("dotlab-jobs")]
     public async Task RunAsync(Guid releaseId, IJobCancellationToken cancellation)
     {
@@ -52,7 +52,7 @@ public class CreateReleaseBranchJob(
 
         var repositoryPath = await CloneRepository(release);
         var releaseBranchName = "release/" + release.Version.Name;
-        await gitRepositoryService.CreateBranchAsync(
+        await gitRepositoryClient.CreateBranchAsync(
             repositoryPath,
             releaseBranchName,
             "origin/main",
@@ -65,7 +65,7 @@ public class CreateReleaseBranchJob(
 
         foreach (var releaseTask in release.Tasks)
         {
-            var mergeResult = await gitRepositoryService.MergeBranchesAsync(
+            var mergeResult = await gitRepositoryClient.MergeBranchesAsync(
                 repositoryPath,
                 releaseTask.Key,
                 releaseBranchName,
@@ -84,7 +84,7 @@ public class CreateReleaseBranchJob(
             merged.Add(releaseTask);
         }
 
-        await gitRepositoryService.PushAsync(repositoryPath, releaseBranchName);
+        await gitRepositoryClient.PushAsync(repositoryPath, releaseBranchName);
         logger.LogInformation("Pushed branch '{Branch}' to remote.'", releaseBranchName);
 
         release.ReleaseBranchName = releaseBranchName;
@@ -109,6 +109,7 @@ public class CreateReleaseBranchJob(
         {
             logger.LogInformation("Enqueuing job '{Job}' for release '{Id}'.", nameof(CreateMergeRequestJob),
                 release.Id);
+            
             jobClient.Enqueue<CreateMergeRequestJob>(j =>
                 j.RunAsync(release.Id, JobCancellationToken.Null));
         }
@@ -131,7 +132,7 @@ public class CreateReleaseBranchJob(
 
     private async Task<string> CloneRepository(Release release)
     {
-        return await gitRepositoryService.CloneRepositoryAsync(
+        return await gitRepositoryClient.CloneRepositoryAsync(
             release.Version.Project.GitProjectUrl,
             $"tmp/{release.Version.Project.Name}/{release.Id}"
         );
@@ -145,7 +146,7 @@ public class CreateReleaseBranchJob(
             RootId = release.ReleaseThreadId,
             Message = $"Release branch '{release.ReleaseBranchName}' has been created."
         };
-        await postsService.CreatePostAsync(post);
+        await mattermostPostsClient.CreatePostAsync(post);
     }
 
     private async Task SendMergedNotification(Release release, List<ReleaseTask> merged)
@@ -162,14 +163,14 @@ public class CreateReleaseBranchJob(
 
             foreach (var mergedTask in merged)
             {
-                var issue = await issuesService.GetIssueAsync(mergedTask.Key);
+                var issue = await jiraIssuesClient.GetIssueAsync(mergedTask.Key);
                 if (issue is not null)
                 {
-                    messageBuilder.Append($" - [{issue.Key}]({issue.Self})");
+                    messageBuilder.AppendLine($" - [{issue.Key}]({issue.Self})");
                 }
                 else
                 {
-                    messageBuilder.Append($" - {mergedTask.Key}");
+                    messageBuilder.AppendLine($" - {mergedTask.Key}");
                 }
             }
         }
@@ -180,7 +181,7 @@ public class CreateReleaseBranchJob(
             RootId = release.ReleaseThreadId,
             Message = messageBuilder.ToString()
         };
-        await postsService.CreatePostAsync(post);
+        await mattermostPostsClient.CreatePostAsync(post);
     }
 
     private async Task SendConflictsNotification(Release release, List<ReleaseTask> conflicts)
@@ -197,15 +198,15 @@ public class CreateReleaseBranchJob(
 
             foreach (var conflictedTask in conflicts)
             {
-                var issue = await issuesService.GetIssueAsync(conflictedTask.Key);
+                var issue = await jiraIssuesClient.GetIssueAsync(conflictedTask.Key);
                 
                 if (issue is not null)
                 {
-                    messageBuilder.Append($" - [{issue.Key}]({issue.Self})");
+                    messageBuilder.AppendLine($" - [{issue.Key}]({issue.Self})");
                 }
                 else
                 {
-                    messageBuilder.Append($" - {conflictedTask.Key}");
+                    messageBuilder.AppendLine($" - {conflictedTask.Key}");
                 }
             }
         }
@@ -216,6 +217,6 @@ public class CreateReleaseBranchJob(
             RootId = release.ReleaseThreadId,
             Message = messageBuilder.ToString()
         };
-        await postsService.CreatePostAsync(post);
+        await mattermostPostsClient.CreatePostAsync(post);
     }
 }

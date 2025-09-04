@@ -1,12 +1,12 @@
 using System.Net;
 using DotLab.Clients.Base;
 using DotLab.Clients.Base.Exceptions;
-using DotLab.Gitlab.Clients;
 using DotLab.Gitlab.Models.MergeRequests;
+using DotLab.Gitlab.Refit;
 
-namespace DotLab.Gitlab.Services;
+namespace DotLab.Gitlab.Clients;
 
-public sealed class MergeRequestsService(IMergeRequestsClient api)
+public sealed class GitlabMergeRequestsClient(IMergeRequestsClient api)
     : IntegrationService
 {
     public async Task<MergeRequestResponse?> GetMergeRequestAsync(

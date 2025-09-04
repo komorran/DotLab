@@ -4,21 +4,12 @@ using LibGit2Sharp;
 using LibGit2Sharp.Handlers;
 using Microsoft.Extensions.Options;
 
-namespace DotLab.Gitlab.Services.Git;
+namespace DotLab.Gitlab.Clients.Git;
 
-public sealed class GitRepositoryService : IGitRepositoryService
+public sealed class GitRepositoryClient(IOptions<GitLabOptions> options) : IGitRepositoryClient
 {
     private const string Origin = "origin";
-    private readonly GitLabOptions _options;
-
-    public GitRepositoryService(IOptions<GitLabOptions> options)
-    {
-        _options = options.Value ?? throw new ArgumentNullException(nameof(options));
-        if (string.IsNullOrWhiteSpace(_options.UserName))
-            throw new ArgumentException("GitLabOptions.UserName must be set.");
-        if (string.IsNullOrWhiteSpace(_options.PersonalAccessToken))
-            throw new ArgumentException("GitLabOptions.PersonalAccessToken must be set.");
-    }
+    private readonly GitLabOptions _options = options.Value ?? throw new ArgumentNullException(nameof(options));
 
     private CredentialsHandler GetCredentials => (url, user, types) =>
         new UsernamePasswordCredentials

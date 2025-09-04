@@ -1,10 +1,10 @@
 using System.Text;
 using DotLab.Database;
 using DotLab.Database.Models.Releases;
+using DotLab.Jira.Clients;
 using DotLab.Jira.Models.Issues;
-using DotLab.Jira.Services;
+using DotLab.Mattermost.Clients;
 using DotLab.Mattermost.Models.Posts;
-using DotLab.Mattermost.Services;
 using Hangfire;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
@@ -14,15 +14,15 @@ namespace DotLab.Jobs;
 public sealed class FetchTasksJob(
     IBackgroundJobClient jobClient,
     AppDbContext dbContext,
-    PostsService postsService,
-    IssuesService issuesService,
+    MattermostPostsClient mattermostPostsClient,
+    JiraIssuesClient jiraIssuesClient,
     ILogger<FetchTasksJob> logger
 )
 {
     private const string SearchQuery = "component in {component} AND status = \"{status}\"";
     
     [DisableConcurrentExecution(timeoutInSeconds: 10)]
-    [AutomaticRetry(Attempts = 3, OnAttemptsExceeded = AttemptsExceededAction.Fail, DelaysInSeconds = [600])]
+    [AutomaticRetry(Attempts = 3, OnAttemptsExceeded = AttemptsExceededAction.Fail, DelaysInSeconds = [30])]
     [Queue("dotlab-jobs")]
     public async Task RunAsync(Guid releaseId, IJobCancellationToken cancellation)
     {
@@ -101,7 +101,7 @@ public sealed class FetchTasksJob(
             .Replace("{component}", release.Version.Project.JiraComponentName)
             .Replace("{status}", release.Version.Project.Workflow.ReadyToReleaseStatusName);
 
-        return await issuesService.SearchAsync(jql);
+        return await jiraIssuesClient.SearchAsync(jql);
     }
     
     private async Task SendFailureNotification(Release release)
@@ -112,7 +112,7 @@ public sealed class FetchTasksJob(
             RootId = release.ReleaseThreadId,
             Message = $"No tasks found for release '{release.Version.Name}'. Please check Jira."
         };
-        await postsService.CreatePostAsync(post);
+        await mattermostPostsClient.CreatePostAsync(post);
     }
 
     private async Task SendSuccessNotification(Release release, IReadOnlyList<IssueResponse> tasks)
@@ -137,6 +137,6 @@ public sealed class FetchTasksJob(
             Message = stringBuilder.ToString()
         };
         
-        await postsService.CreatePostAsync(post);
+        await mattermostPostsClient.CreatePostAsync(post);
     }
 }

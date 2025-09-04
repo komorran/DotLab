@@ -1,7 +1,7 @@
 using DotLab.Mattermost.Models.Posts;
 using Refit;
 
-namespace DotLab.Mattermost.Clients;
+namespace DotLab.Mattermost.Refit;
 
 public interface IPostsClient
 {

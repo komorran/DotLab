@@ -1,13 +1,13 @@
 using System.Net;
 using DotLab.Clients.Base;
 using DotLab.Clients.Base.Exceptions;
-using DotLab.Gitlab.Clients;
 using DotLab.Gitlab.Models.Branches;
+using DotLab.Gitlab.Refit;
 using Microsoft.Extensions.Logging;
 
-namespace DotLab.Gitlab.Services;
+namespace DotLab.Gitlab.Clients;
 
-public sealed class BranchesService(IBranchesClient api, ILogger<BranchesService> log) : IntegrationService
+public sealed class GitlabBranchesClient(IBranchesClient api, ILogger<GitlabBranchesClient> log) : IntegrationService
 {
     public async Task<BranchResponse?> GetBranchAsync(long projectId, string branchName, CancellationToken ct = default)
     {

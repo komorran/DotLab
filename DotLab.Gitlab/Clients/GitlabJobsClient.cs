@@ -1,12 +1,12 @@
 using System.Net;
 using DotLab.Clients.Base;
 using DotLab.Clients.Base.Exceptions;
-using DotLab.Gitlab.Clients;
 using DotLab.Gitlab.Models.Jobs;
+using DotLab.Gitlab.Refit;
 
-namespace DotLab.Gitlab.Services;
+namespace DotLab.Gitlab.Clients;
 
-public sealed class JobsService(IJobsClient api) : IntegrationService
+public sealed class GitlabJobsClient(IJobsClient api) : IntegrationService
 {
     public async Task<IReadOnlyList<JobResponse>> ListPipelineJobsAsync(
         long projectId,

@@ -1,13 +1,12 @@
 using System.Net;
 using DotLab.Clients.Base;
 using DotLab.Clients.Base.Exceptions;
-using DotLab.Jira.Clients;
 using DotLab.Jira.Models.Issues;
-using Refit;
+using DotLab.Jira.Refit;
 
-namespace DotLab.Jira.Services;
+namespace DotLab.Jira.Clients;
 
-public sealed class IssuesService(IIssuesClient api) : IntegrationService
+public sealed class JiraIssuesClient(IIssuesClient api) : IntegrationService
 {
     public async Task<IssueResponse?> GetIssueAsync(string issueKey, CancellationToken ct = default)
     {

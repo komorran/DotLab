@@ -1,9 +1,9 @@
 using DotLab.Gitlab.Models.Git;
 using LibGit2Sharp;
 
-namespace DotLab.Gitlab.Services.Git;
+namespace DotLab.Gitlab.Clients.Git;
 
-public interface IGitRepositoryService
+public interface IGitRepositoryClient
 {
     Task<string> CloneRepositoryAsync(
         string repoUrl, 

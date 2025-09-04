@@ -1,9 +1,9 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using DotLab.Gitlab.Clients;
+using DotLab.Gitlab.Clients.Git;
 using DotLab.Gitlab.Models;
-using DotLab.Gitlab.Services;
-using DotLab.Gitlab.Services.Git;
+using DotLab.Gitlab.Refit;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using Polly;
@@ -46,15 +46,15 @@ public static class Configuration
         services.AddTransient<GitLabAuthHandler>();
 
         services
-            .AddTransient<IGitRepositoryService, GitRepositoryService>()
+            .AddTransient<IGitRepositoryClient, GitRepositoryClient>()
             .AddGitLabRefitClient<IMergeRequestsClient>(refitSettings)
-            .AddScoped<MergeRequestsService>()
+            .AddScoped<GitlabMergeRequestsClient>()
             .AddGitLabRefitClient<IPipelinesClient>(refitSettings)
-            .AddScoped<PipelinesService>()
+            .AddScoped<GitlabPipelinesClient>()
             .AddGitLabRefitClient<IJobsClient>(refitSettings)
-            .AddScoped<JobsService>()
+            .AddScoped<GitlabJobsClient>()
             .AddGitLabRefitClient<IBranchesClient>(refitSettings)
-            .AddScoped<BranchesService>();
+            .AddScoped<GitlabBranchesClient>();
 
         return services;
     }
