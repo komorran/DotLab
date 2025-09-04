@@ -123,7 +123,7 @@ public class CreateReleaseBranchJob(
     {
         return new Signature(
             "DotLab",
-            "",
+            "dotlab@local",
             DateTimeOffset.Now);
     }
 
