@@ -2,6 +2,7 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using DotLab.Jira.Clients;
 using DotLab.Jira.Models;
+using DotLab.Jira.Services;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using Polly;
@@ -44,8 +45,11 @@ public static class Configuration
 
         services
             .AddJiraRefitClient<IIssuesClient>(refitSettings)
+            .AddScoped<IssuesService>()
             .AddJiraRefitClient<IVersionsClient>(refitSettings)
-            .AddJiraRefitClient<IProjectsClient>(refitSettings);
+            .AddScoped<VersionsService>()
+            .AddJiraRefitClient<IProjectsClient>(refitSettings)
+            .AddScoped<ProjectsService>();
 
         return services;
     }

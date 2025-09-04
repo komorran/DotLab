@@ -1,7 +1,7 @@
 using DotLab.Gitlab.Models.Git;
 using LibGit2Sharp;
 
-namespace DotLab.Gitlab.Services;
+namespace DotLab.Gitlab.Services.Git;
 
 public interface IGitRepositoryService
 {

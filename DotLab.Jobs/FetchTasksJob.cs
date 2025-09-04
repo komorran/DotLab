@@ -1,10 +1,10 @@
 using System.Text;
 using DotLab.Database;
 using DotLab.Database.Models.Releases;
-using DotLab.Jira.Clients;
 using DotLab.Jira.Models.Issues;
-using DotLab.Mattermost.Clients;
+using DotLab.Jira.Services;
 using DotLab.Mattermost.Models.Posts;
+using DotLab.Mattermost.Services;
 using Hangfire;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
@@ -14,8 +14,8 @@ namespace DotLab.Jobs;
 public sealed class FetchTasksJob(
     IBackgroundJobClient jobClient,
     AppDbContext dbContext,
-    IPostsClient postsClient,
-    IIssuesClient issuesClient,
+    PostsService postsService,
+    IssuesService issuesService,
     ILogger<FetchTasksJob> logger
 )
 {
@@ -95,13 +95,13 @@ public sealed class FetchTasksJob(
             release.Id);
     }
     
-    private async Task<List<IssueResponse>> GetIssues(Release release)
+    private async Task<IReadOnlyList<IssueResponse>> GetIssues(Release release)
     {
         var jql = SearchQuery
             .Replace("{component}", release.Version.Project.JiraComponentName)
             .Replace("{status}", release.Version.Project.Workflow.ReadyToReleaseStatusName);
-        
-        return await issuesClient.Search(jql, CancellationToken.None);
+
+        return await issuesService.SearchAsync(jql);
     }
     
     private async Task SendFailureNotification(Release release)
@@ -112,10 +112,10 @@ public sealed class FetchTasksJob(
             RootId = release.ReleaseThreadId,
             Message = $"No tasks found for release '{release.Version.Name}'. Please check Jira."
         };
-        await postsClient.CreatePostAsync(post);
+        await postsService.CreatePostAsync(post);
     }
 
-    private async Task SendSuccessNotification(Release release, List<IssueResponse> tasks)
+    private async Task SendSuccessNotification(Release release, IReadOnlyList<IssueResponse> tasks)
     {
         if (release.ReleaseThreadId is null)
         {
@@ -137,6 +137,6 @@ public sealed class FetchTasksJob(
             Message = stringBuilder.ToString()
         };
         
-        await postsClient.CreatePostAsync(post);
+        await postsService.CreatePostAsync(post);
     }
 }

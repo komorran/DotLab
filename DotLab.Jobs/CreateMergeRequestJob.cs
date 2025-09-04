@@ -1,6 +1,6 @@
 using DotLab.Database;
 using DotLab.Gitlab.Clients;
-using DotLab.Mattermost.Clients;
+using DotLab.Mattermost.Services;
 using Hangfire;
 using Microsoft.Extensions.Logging;
 
@@ -10,7 +10,7 @@ public class CreateMergeRequestJob(
     IBackgroundJobClient jobClient,
     AppDbContext dbContext,
     IMergeRequestsClient mergeRequestsClient,
-    IPostsClient postsClient,
+    PostsService postsService,
     ILogger<FetchTasksJob> logger)
 {
     [DisableConcurrentExecution(timeoutInSeconds: 10)]

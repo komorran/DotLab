@@ -4,7 +4,7 @@ using LibGit2Sharp;
 using LibGit2Sharp.Handlers;
 using Microsoft.Extensions.Options;
 
-namespace DotLab.Gitlab.Services;
+namespace DotLab.Gitlab.Services.Git;
 
 public sealed class GitRepositoryService : IGitRepositoryService
 {

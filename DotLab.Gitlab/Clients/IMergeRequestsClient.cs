@@ -6,26 +6,26 @@ namespace DotLab.Gitlab.Clients;
 public interface IMergeRequestsClient
 {
     [Get("/projects/{projectId}/merge_requests/{mergeRequestId}")]
-    public Task<MergeRequestResponse> GetMergeRequestAsync(
+    public Task<ApiResponse<MergeRequestResponse>> GetMergeRequestAsync(
         long projectId,
         long mergeRequestId,
         CancellationToken ct = default);
 
     [Post("/projects/{projectId}/merge_requests")]
-    public Task<MergeRequestResponse> CreateMergeRequestAsync(
+    public Task<ApiResponse<MergeRequestResponse>> CreateMergeRequestAsync(
         long projectId,
         MergeRequestCreateRequest mergeRequestCreateRequest,
         CancellationToken ct = default);
 
     [Put("/projects/{projectId}/merge_requests/{mergeRequestId}")]
-    public Task<MergeRequestResponse> UpdateMergeRequestAsync(
+    public Task<ApiResponse<MergeRequestResponse>> UpdateMergeRequestAsync(
         long projectId,
         long mergeRequestId,
         MergeRequestUpdateRequest mergeRequestUpdateRequest,
         CancellationToken ct = default);
 
     [Post("/projects/{projectId}/merge_requests/{mergeRequestId}/approve")]
-    public Task<MergeRequestResponse> ApproveMergeRequestAsync(
+    public Task<ApiResponse<MergeRequestResponse>> ApproveMergeRequestAsync(
         long projectId, 
         long mergeRequestId,
         CancellationToken ct = default);

@@ -6,17 +6,17 @@ namespace DotLab.Jira.Clients;
 public interface IVersionsClient
 {
     [Post("/version")]
-    Task<VersionResponse> CreateVersionAsync(
+    Task<ApiResponse<VersionResponse>> CreateVersionAsync(
         [Body] VersionCreateRequest versionCreateRequest,
         CancellationToken ct = default);
 
     [Get("/version/{versionId}")]
-    Task<VersionResponse> GetVersionAsync(
+    Task<ApiResponse<VersionResponse>> GetVersionAsync(
         long versionId,
         CancellationToken ct = default);
 
     [Get("/project/{projectIdOrKey}/versions")]
-    Task<List<VersionResponse>> GetVersionsAsync(
+    Task<ApiResponse<List<VersionResponse>>> GetVersionsAsync(
         string projectIdOrKey,
         CancellationToken ct = default);
 
@@ -27,13 +27,13 @@ public interface IVersionsClient
         CancellationToken ct = default);
 
     [Put("/version/{versionId}")]
-    Task<VersionResponse> UpdateVersionAsync(
+    Task<ApiResponse<VersionResponse>> UpdateVersionAsync(
         long versionId,
         [Body] VersionUpdateRequest versionUpdateRequest,
         CancellationToken ct = default);
 
     [Get("/version/{versionId}/unresolvedIssueCount")]
-    Task<VersionGetUnresolvedIssuesCountResponse> GetUnresolvedIssuesCountAsync(
+    Task<ApiResponse<VersionGetUnresolvedIssuesCountResponse>> GetUnresolvedIssuesCountAsync(
         long versionId,
         CancellationToken ct = default);
 }
