@@ -14,5 +14,9 @@ public class VersionProfile: Profile
         // DTO -> Entity (create)
         CreateMap<VersionCreateDto, Version>()
             .ForMember(d => d.Id, o => o.Ignore());
+
+        // DTO -> Entity (update)
+        CreateMap<VersionUpdateDto, Version>()
+            .ForMember(d => d.Id, o => o.Ignore());
     }
 }

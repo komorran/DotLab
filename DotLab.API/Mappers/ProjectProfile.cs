@@ -18,5 +18,9 @@ public class ProjectProfile : Profile
 
         CreateMap<ProjectCreateDto, Project>()
             .ForMember(d => d.Id, o => o.Ignore());
+
+        // DTO -> Entity (update)
+        CreateMap<ProjectUpdateDto, Project>()
+            .ForMember(d => d.Id, o => o.Ignore());
     }
 }

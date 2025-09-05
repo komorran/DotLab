@@ -58,4 +58,58 @@ public class VersionController(AppDbContext dbContext, IMapper mapper) : Control
             new { id = versionEntity.Id }, 
             response);
     }
+
+    [HttpPut("{id}")]
+    [ProducesResponseType(typeof(VersionResponseDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
+    public async Task<ActionResult<VersionResponseDto>> UpdateVersion(int id, [FromBody] VersionUpdateDto version,
+        CancellationToken ct)
+    {
+        if (!ModelState.IsValid)
+        {
+            return ValidationProblem();
+        }
+
+        var existingVersion = await dbContext.Versions
+            .FirstOrDefaultAsync(p => p.Id == id, ct);
+
+        if (existingVersion == null)
+        {
+            return NotFound();
+        }
+
+        mapper.Map(version, existingVersion);
+
+        try
+        {
+            await dbContext.SaveChangesAsync(ct);
+        }
+        catch (DbUpdateException ex) when (ValidationUtils.IsUniqueViolation(ex))
+        {
+            return Conflict(Problem(title: "Version with this configuration already exists"));
+        }
+
+        var response = mapper.Map<VersionResponseDto>(existingVersion);
+        return Ok(response);
+    }
+
+    [HttpDelete("{id}")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> DeleteVersion(int id, CancellationToken ct)
+    {
+        var existingVersion = await dbContext.Versions.FindAsync([id], ct);
+
+        if (existingVersion == null)
+        {
+            return NotFound();
+        }
+
+        dbContext.Versions.Remove(existingVersion);
+        await dbContext.SaveChangesAsync(ct);
+
+        return NoContent();
+    }
 }

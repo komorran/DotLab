@@ -26,5 +26,14 @@ public class ReleaseProfile : Profile
             .ForMember(d => d.Id, o => o.Ignore())
             .ForMember(d => d.ReleaseThreadId, o => o.Ignore())
             .ForMember(d => d.MergeRequestId, o => o.Ignore());
+
+        // DTO -> Entity (update)
+        CreateMap<ReleaseUpdateDto, Release>()
+            .ForMember(d => d.Id, o => o.Ignore())
+            .ForMember(d => d.Created, o => o.Ignore())
+            .ForMember(d => d.Status, o => o.Ignore())
+            .ForMember(d => d.CurrentStep, o => o.Ignore())
+            .ForMember(d => d.ReleaseThreadId, o => o.Ignore())
+            .ForMember(d => d.MergeRequestId, o => o.Ignore());
     }
 }

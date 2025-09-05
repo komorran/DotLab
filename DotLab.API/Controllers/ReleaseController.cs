@@ -60,4 +60,59 @@ public class ReleaseController(AppDbContext dbContext, IMapper mapper) : Control
             new { id = releaseEntity.Id }, 
             response);
     }
+
+    [HttpPut("{id}")]
+    [ProducesResponseType(typeof(ReleaseResponseDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
+    public async Task<ActionResult<ReleaseResponseDto>> UpdateRelease(Guid id, [FromBody] ReleaseUpdateDto release,
+        CancellationToken ct)
+    {
+        if (!ModelState.IsValid)
+        {
+            return ValidationProblem();
+        }
+
+        var existingRelease = await dbContext.Releases
+            .Include(x => x.Tasks)
+            .FirstOrDefaultAsync(p => p.Id == id, ct);
+
+        if (existingRelease == null)
+        {
+            return NotFound();
+        }
+
+        mapper.Map(release, existingRelease);
+
+        try
+        {
+            await dbContext.SaveChangesAsync(ct);
+        }
+        catch (DbUpdateException ex) when (ValidationUtils.IsUniqueViolation(ex))
+        {
+            return Conflict(Problem(title: "Release with this configuration already exists"));
+        }
+
+        var response = mapper.Map<ReleaseResponseDto>(existingRelease);
+        return Ok(response);
+    }
+
+    [HttpDelete("{id}")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> DeleteRelease(Guid id, CancellationToken ct)
+    {
+        var existingRelease = await dbContext.Releases.FindAsync([id], ct);
+
+        if (existingRelease == null)
+        {
+            return NotFound();
+        }
+
+        dbContext.Releases.Remove(existingRelease);
+        await dbContext.SaveChangesAsync(ct);
+
+        return NoContent();
+    }
 }
