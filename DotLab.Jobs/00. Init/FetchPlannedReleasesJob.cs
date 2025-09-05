@@ -1,12 +1,13 @@
 using DotLab.Database;
 using DotLab.Database.Models.Releases;
+using DotLab.Jobs._01._Fetch_Jira_Tasks;
 using DotLab.Mattermost.Clients;
 using DotLab.Mattermost.Models.Posts;
 using Hangfire;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 
-namespace DotLab.Jobs;
+namespace DotLab.Jobs._00._Init;
 
 public sealed class FetchPlannedReleasesJob(
     IBackgroundJobClient jobClient,

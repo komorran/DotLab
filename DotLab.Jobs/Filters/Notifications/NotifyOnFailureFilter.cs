@@ -2,7 +2,7 @@ using Hangfire.States;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 
-namespace DotLab.Jobs.Filters;
+namespace DotLab.Jobs.Filters.Notifications;
 
 public sealed class NotifyOnFailureFilter(IServiceScopeFactory scopeFactory)
     : JobNotificationsFilterBase(scopeFactory), IApplyStateFilter

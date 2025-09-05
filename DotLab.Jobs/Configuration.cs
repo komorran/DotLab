@@ -1,4 +1,4 @@
-using DotLab.Jobs.Filters;
+using DotLab.Jobs.Filters.Notifications;
 using Hangfire;
 using Hangfire.PostgreSql;
 using Microsoft.AspNetCore.Builder;

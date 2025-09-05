@@ -3,13 +3,14 @@ using DotLab.Database;
 using DotLab.Database.Models.Releases;
 using DotLab.Jira.Clients;
 using DotLab.Jira.Models.Issues;
+using DotLab.Jobs._02._Apply_Jira_Version;
 using DotLab.Mattermost.Clients;
 using DotLab.Mattermost.Models.Posts;
 using Hangfire;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 
-namespace DotLab.Jobs;
+namespace DotLab.Jobs._01._Fetch_Jira_Tasks;
 
 public sealed class FetchTasksJob(
     IBackgroundJobClient jobClient,
@@ -41,7 +42,7 @@ public sealed class FetchTasksJob(
         if (release is null)
         {
             logger.LogError("Release '{ReleaseId}' not found.", releaseId);
-            throw new InvalidOperationException($"Release '{releaseId}' not found.");;
+            throw new InvalidOperationException($"Release '{releaseId}' not found.");
         }
 
         if (release.CurrentStep is not (ReleaseSteps.Init or ReleaseSteps.FetchingTasks))
@@ -86,8 +87,8 @@ public sealed class FetchTasksJob(
         
         await SendSuccessNotification(release, tasks);
         
-        logger.LogInformation("Enqueuing job '{Job}' for release '{Id}'.", nameof(CreateReleaseBranchJob), release.Id);
-        jobClient.Enqueue<CreateReleaseBranchJob>(j => 
+        logger.LogInformation("Enqueuing job '{Job}' for release '{Id}'.", nameof(ApplyVersionToTaskJob), release.Id);
+        jobClient.Enqueue<ApplyVersionToTaskJob>(j => 
             j.RunAsync(release.Id, JobCancellationToken.Null));
         
         logger.LogInformation("Job '{Job}' for release '{Id}' has been completed",

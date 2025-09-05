@@ -1,4 +1,4 @@
-namespace DotLab.Jobs.Filters;
+namespace DotLab.Jobs.Filters.Notifications;
 
 public sealed class JobNotificationMessage
 {

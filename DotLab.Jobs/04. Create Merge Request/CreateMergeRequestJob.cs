@@ -1,17 +1,17 @@
 using DotLab.Database;
-using DotLab.Gitlab.Refit;
+using DotLab.Gitlab.Clients;
 using DotLab.Mattermost.Clients;
 using Hangfire;
 using Microsoft.Extensions.Logging;
 
-namespace DotLab.Jobs;
+namespace DotLab.Jobs._04._Create_Merge_Request;
 
 public class CreateMergeRequestJob(
     IBackgroundJobClient jobClient,
     AppDbContext dbContext,
-    IMergeRequestsClient mergeRequestsClient,
+    GitlabMergeRequestsClient mergeRequestsClient,
     MattermostPostsClient mattermostPostsClient,
-    ILogger<FetchTasksJob> logger)
+    ILogger<CreateMergeRequestJob> logger)
 {
     [DisableConcurrentExecution(timeoutInSeconds: 10)]
     [AutomaticRetry(Attempts = 3, OnAttemptsExceeded = AttemptsExceededAction.Fail, DelaysInSeconds = [30])]
