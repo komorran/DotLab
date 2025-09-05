@@ -2,7 +2,7 @@ namespace DotLab.Jobs.Filters.Notifications;
 
 public sealed class JobNotificationMessage
 {
-    public string Title { get; init; } = string.Empty; // e.g., "❌ Job failed" or "⚠️ Job retry scheduled"
+    public string Title { get; init; } = string.Empty;
     public string? ReleaseName { get; init; }
     public Guid? ReleaseId { get; init; }
     public string? JobId { get; init; }

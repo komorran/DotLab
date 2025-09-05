@@ -1,12 +1,13 @@
 using System.Net;
 using DotLab.Clients.Base;
 using DotLab.Clients.Base.Exceptions;
+using DotLab.Mattermost.Abstractions;
 using DotLab.Mattermost.Models.Posts;
 using DotLab.Mattermost.Refit;
 
 namespace DotLab.Mattermost.Clients;
 
-public sealed class MattermostPostsClient(IPostsClient api) : IntegrationService
+public sealed class MattermostPostsClient(IPostsClient api) : IntegrationService, IMattermostPostsClient
 {
     public async Task<PostCreateResponse> CreatePostAsync(PostCreateRequest request, CancellationToken ct = default)
     {

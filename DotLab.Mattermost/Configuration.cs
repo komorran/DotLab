@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using DotLab.Mattermost.Abstractions;
 using DotLab.Mattermost.Clients;
 using DotLab.Mattermost.Models;
 using DotLab.Mattermost.Refit;
@@ -45,7 +46,8 @@ public static class Configuration
 
         services
             .AddMattermostRefitClient<IPostsClient>(refitSettings)
-            .AddScoped<MattermostPostsClient>();
+            .AddScoped<MattermostPostsClient>()
+            .AddScoped<IMattermostPostsClient>(provider => provider.GetRequiredService<MattermostPostsClient>());
 
         return services;
     }
