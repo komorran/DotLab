@@ -20,7 +20,7 @@ public sealed class FetchTasksJob(
     ILogger<FetchTasksJob> logger
 )
 {
-    private const string SearchQuery = "component in {component} AND status = \"{status}\"";
+    private const string SearchQuery = "component in ({component}) AND status = \"{status}\"";
     
     [DisableConcurrentExecution(timeoutInSeconds: 10)]
     [AutomaticRetry(Attempts = 3, OnAttemptsExceeded = AttemptsExceededAction.Fail, DelaysInSeconds = [30])]
@@ -102,7 +102,8 @@ public sealed class FetchTasksJob(
             .Replace("{component}", release.Version.Project.JiraComponentName)
             .Replace("{status}", release.Version.Project.Workflow.ReadyToReleaseStatusName);
 
-        return await jiraIssuesClient.SearchAsync(jql);
+        var searchResult = await jiraIssuesClient.SearchAsync(jql);
+        return searchResult.Issues;
     }
     
     private async Task SendFailureNotification(Release release)

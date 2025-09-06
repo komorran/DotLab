@@ -73,7 +73,7 @@ public sealed class JiraIssuesClient(IIssuesClient api) : IntegrationService
         return true;
     }
 
-    public async Task<IReadOnlyList<IssueResponse>> SearchAsync(string jql, CancellationToken ct = default)
+    public async Task<IssueSearchResponse> SearchAsync(string jql, CancellationToken ct = default)
     {
         var resp = await api.SearchAsync(jql, ct);
 
@@ -93,6 +93,6 @@ public sealed class JiraIssuesClient(IIssuesClient api) : IntegrationService
         }
 
         EnsureSuccessOrThrow(resp, $"SEARCH issues");
-        return resp.Content ?? [];
+        return resp.Content!;
     }
 }

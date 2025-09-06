@@ -45,7 +45,7 @@ public class CreateReleaseBranchJob(
             throw new InvalidOperationException($"Release '{releaseId}' not found.");
         }
 
-        if (release.CurrentStep is not (ReleaseSteps.ApplyingVersionToTask or ReleaseSteps.CreatingMergeRequest))
+        if (release.CurrentStep is not (ReleaseSteps.ApplyingVersionToTask or ReleaseSteps.CreatingBranch))
         {
             logger.LogInformation("Release '{ReleaseId}' is already processed.", releaseId);
             return;
@@ -60,7 +60,7 @@ public class CreateReleaseBranchJob(
         await gitRepositoryClient.CreateBranchAsync(
             repositoryPath,
             releaseBranchName,
-            "origin/main",
+            "origin/master",
             true,
             false
         );

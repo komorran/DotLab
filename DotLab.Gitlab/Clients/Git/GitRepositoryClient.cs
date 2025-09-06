@@ -14,7 +14,7 @@ public sealed class GitRepositoryClient(IOptions<GitLabOptions> options) : IGitR
     private CredentialsHandler GetCredentials => (url, user, types) =>
         new UsernamePasswordCredentials
         {
-            Username = _options.UserName, // чаще всего "oauth2" или "git"
+            Username = "dotlab", // чаще всего "oauth2" или "git"
             Password = _options.PersonalAccessToken // PAT
         };
 

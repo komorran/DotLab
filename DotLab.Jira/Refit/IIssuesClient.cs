@@ -22,7 +22,7 @@ public interface IIssuesClient
         CancellationToken ct = default);
 
     [Get("/search")]
-    Task<ApiResponse<List<IssueResponse>>> SearchAsync(
+    Task<ApiResponse<IssueSearchResponse>> SearchAsync(
         [AliasAs("jql")] string jql, 
         CancellationToken ct = default);
 }
