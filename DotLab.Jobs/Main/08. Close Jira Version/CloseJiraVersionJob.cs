@@ -1,7 +1,9 @@
 using DotLab.Database;
 using DotLab.Database.Models.Releases;
 using DotLab.Jira.Clients;
+using DotLab.Jira.Models.Versions;
 using DotLab.Mattermost.Clients;
+using DotLab.Mattermost.Models.Posts;
 using Hangfire;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
@@ -44,8 +46,34 @@ public class CloseJiraVersionJob(
             logger.LogInformation("Release '{ReleaseId}' is already processed.", releaseId);
             return;
         }
+
+        if (release.Version.JiraVersionId is null)
+        {
+            logger.LogError("Release '{ReleaseId}' has no version.", releaseId);
+            throw new InvalidOperationException($"Release '{releaseId}' has no version.");
+        }
         
+        release.CurrentStep = ReleaseSteps.ClosingJiraVersion;
+        dbContext.Releases.Update(release);
+        await dbContext.SaveChangesAsync();
+
+        var request = new VersionUpdateRequest
+        {
+            Name = release.Version.Name,
+            Released = true,
+            ReleaseDate = DateOnly.FromDateTime(DateTime.Now.ToLocalTime())
+        };
+        await jiraVersionsClient.UpdateAsync(
+            long.Parse(release.Version.JiraVersionId), 
+            request);
         
+        var post = new PostCreateRequest
+        {
+            ChannelId = release.Version.Project.NotificationsChannelId,
+            RootId = release.ReleaseThreadId,
+            Message = $"Version '{release.Version.Name}' has been closed."
+        };
+        await mattermostPostsClient.CreatePostAsync(post);
         
         logger.LogInformation(
             "Job '{Job}' for release '{Id}' has been completed.",

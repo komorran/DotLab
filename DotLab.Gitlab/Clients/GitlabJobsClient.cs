@@ -15,14 +15,20 @@ public sealed class GitlabJobsClient(IJobsClient api) : IntegrationService
     {
         var resp = await api.ListPipelineJobsAsync(projectId, pipelineId, ct);
 
-        if (resp.StatusCode == HttpStatusCode.NotFound)
+        return resp.StatusCode switch
         {
-            throw new HttpNotFoundException(
-                $"Project {projectId} or pipeline {pipelineId} not found. {ErrorText(resp)}");
-        }
-
-        EnsureSuccessOrThrow(resp, $"LIST jobs of pipeline {pipelineId} in project {projectId}");
-        return resp.Content ?? [];
+            HttpStatusCode.OK => resp.Content ?? [], // 200 - Successfully retrieved jobs list
+            HttpStatusCode.BadRequest => throw new HttpBadRequestException(
+                $"Invalid request parameters for listing jobs of pipeline {pipelineId}. {ErrorText(resp)}"),
+            HttpStatusCode.Unauthorized => throw new HttpUnauthorizedException(
+                $"Unauthorized access. Invalid or missing access token. {ErrorText(resp)}"),
+            HttpStatusCode.Forbidden => throw new HttpForbiddenException(
+                $"Forbidden to access jobs for pipeline {pipelineId} in project {projectId}. {ErrorText(resp)}"),
+            HttpStatusCode.NotFound => throw new HttpNotFoundException(
+                $"Project {projectId} or pipeline {pipelineId} not found. {ErrorText(resp)}"),
+            _ => throw new HttpRequestException(
+                $"Failed to list jobs for pipeline {pipelineId} in project {projectId}: {ErrorText(resp)}")
+        };
     }
 
     public async Task<JobResponse?> GetJobAsync(
@@ -32,13 +38,17 @@ public sealed class GitlabJobsClient(IJobsClient api) : IntegrationService
     {
         var resp = await api.GetJobAsync(projectId, jobId, ct);
 
-        if (resp.StatusCode == HttpStatusCode.NotFound)
+        return resp.StatusCode switch
         {
-            return null;
-        }
-
-        EnsureSuccessOrThrow(resp, $"GET job {jobId} in project {projectId}");
-        return resp.Content!;
+            HttpStatusCode.OK => resp.Content!, // 200 - Successfully retrieved job
+            HttpStatusCode.Unauthorized => throw new HttpUnauthorizedException(
+                $"Unauthorized access. Invalid or missing access token. {ErrorText(resp)}"),
+            HttpStatusCode.Forbidden => throw new HttpForbiddenException(
+                $"Forbidden to access job {jobId} in project {projectId}. {ErrorText(resp)}"),
+            HttpStatusCode.NotFound => null, // Job or project not found
+            _ => throw new HttpRequestException(
+                $"Failed to get job {jobId} in project {projectId}: {ErrorText(resp)}")
+        };
     }
 
     public async Task<JobResponse> CancelJobAsync(
@@ -48,20 +58,22 @@ public sealed class GitlabJobsClient(IJobsClient api) : IntegrationService
     {
         var resp = await api.CancelJobAsync(projectId, jobId, ct);
 
-        if (resp.StatusCode == HttpStatusCode.Forbidden)
+        return resp.StatusCode switch
         {
-            throw new HttpForbiddenException(
-                $"Forbidden to cancel job {jobId} in project {projectId}. {ErrorText(resp)}");
-        }
-
-        if (resp.StatusCode == HttpStatusCode.NotFound)
-        {
-            throw new HttpNotFoundException(
-                $"Project {projectId} or job {jobId} not found. {ErrorText(resp)}");
-        }
-
-        EnsureSuccessOrThrow(resp, $"CANCEL job {jobId} in project {projectId}");
-        return resp.Content!;
+            HttpStatusCode.Created => resp.Content!, // 201 - Job successfully cancelled
+            HttpStatusCode.BadRequest => throw new HttpBadRequestException(
+                $"Cannot cancel job {jobId}. Job may not be in a cancellable state. {ErrorText(resp)}"),
+            HttpStatusCode.Unauthorized => throw new HttpUnauthorizedException(
+                $"Unauthorized access. Invalid or missing access token. {ErrorText(resp)}"),
+            HttpStatusCode.Forbidden => throw new HttpForbiddenException(
+                $"Forbidden to cancel job {jobId} in project {projectId}. Insufficient permissions. {ErrorText(resp)}"),
+            HttpStatusCode.NotFound => throw new HttpNotFoundException(
+                $"Project {projectId} or job {jobId} not found. {ErrorText(resp)}"),
+            HttpStatusCode.Conflict => throw new HttpConflictException(
+                $"Cannot cancel job {jobId}. Job may have already completed or been cancelled. {ErrorText(resp)}"),
+            _ => throw new HttpRequestException(
+                $"Failed to cancel job {jobId} in project {projectId}: {ErrorText(resp)}")
+        };
     }
 
     public async Task<JobResponse> RetryJobAsync(
@@ -71,30 +83,22 @@ public sealed class GitlabJobsClient(IJobsClient api) : IntegrationService
     {
         var resp = await api.RetryJobAsync(projectId, jobId, ct);
 
-        if (resp.StatusCode == HttpStatusCode.BadRequest)
-            throw new HttpBadRequestException(
-                $"Job {jobId} is not retryable or request invalid. {ErrorText(resp)}");
-
-        if (resp.StatusCode == HttpStatusCode.Conflict)
+        return resp.StatusCode switch
         {
-            throw new HttpConflictException(
-                $"Conflict while retrying job {jobId}. {ErrorText(resp)}");
-        }
-
-        if (resp.StatusCode == HttpStatusCode.Forbidden)
-        {
-            throw new HttpForbiddenException(
-                $"Forbidden to retry job {jobId} in project {projectId}. {ErrorText(resp)}");
-        }
-
-        if (resp.StatusCode == HttpStatusCode.NotFound)
-        {
-            throw new HttpNotFoundException(
-                $"Project {projectId} or job {jobId} not found. {ErrorText(resp)}");
-        }
-
-        EnsureSuccessOrThrow(resp, $"RETRY job {jobId} in project {projectId}");
-        return resp.Content!;
+            HttpStatusCode.Created => resp.Content!, // 201 - Job successfully retried
+            HttpStatusCode.BadRequest => throw new HttpBadRequestException(
+                $"Cannot retry job {jobId}. Job may not be in a retryable state or request is invalid. {ErrorText(resp)}"),
+            HttpStatusCode.Unauthorized => throw new HttpUnauthorizedException(
+                $"Unauthorized access. Invalid or missing access token. {ErrorText(resp)}"),
+            HttpStatusCode.Forbidden => throw new HttpForbiddenException(
+                $"Forbidden to retry job {jobId} in project {projectId}. Insufficient permissions. {ErrorText(resp)}"),
+            HttpStatusCode.NotFound => throw new HttpNotFoundException(
+                $"Project {projectId} or job {jobId} not found. {ErrorText(resp)}"),
+            HttpStatusCode.Conflict => throw new HttpConflictException(
+                $"Cannot retry job {jobId}. Job may already be running or in an invalid state for retry. {ErrorText(resp)}"),
+            _ => throw new HttpRequestException(
+                $"Failed to retry job {jobId} in project {projectId}: {ErrorText(resp)}")
+        };
     }
 
     public async Task<JobResponse> RunJobAsync(
@@ -104,25 +108,21 @@ public sealed class GitlabJobsClient(IJobsClient api) : IntegrationService
     {
         var resp = await api.RunJobAsync(projectId, jobId, ct);
 
-        if (resp.StatusCode == HttpStatusCode.BadRequest)
+        return resp.StatusCode switch
         {
-            throw new HttpBadRequestException(
-                $"Job {jobId} is not manual (Unplayable Job) or request invalid. {ErrorText(resp)}");
-        }
-
-        if (resp.StatusCode == HttpStatusCode.Forbidden)
-        {
-            throw new HttpForbiddenException(
-                $"Forbidden to run manual job {jobId} in project {projectId}. {ErrorText(resp)}");
-        }
-
-        if (resp.StatusCode == HttpStatusCode.NotFound)
-        {
-            throw new HttpNotFoundException(
-                $"Project {projectId} or job {jobId} not found. {ErrorText(resp)}");
-        }
-
-        EnsureSuccessOrThrow(resp, $"PLAY job {jobId} in project {projectId}");
-        return resp.Content!;
+            HttpStatusCode.OK => resp.Content!, // 200 - Manual job successfully triggered
+            HttpStatusCode.BadRequest => throw new HttpBadRequestException(
+                $"Cannot run job {jobId}. Job is not manual or not in a runnable state. {ErrorText(resp)}"),
+            HttpStatusCode.Unauthorized => throw new HttpUnauthorizedException(
+                $"Unauthorized access. Invalid or missing access token. {ErrorText(resp)}"),
+            HttpStatusCode.Forbidden => throw new HttpForbiddenException(
+                $"Forbidden to run manual job {jobId} in project {projectId}. Insufficient permissions. {ErrorText(resp)}"),
+            HttpStatusCode.NotFound => throw new HttpNotFoundException(
+                $"Project {projectId} or job {jobId} not found. {ErrorText(resp)}"),
+            HttpStatusCode.Conflict => throw new HttpConflictException(
+                $"Cannot run job {jobId}. Job may already be running or in an invalid state. {ErrorText(resp)}"),
+            _ => throw new HttpRequestException(
+                $"Failed to run job {jobId} in project {projectId}: {ErrorText(resp)}")
+        };
     }
 }

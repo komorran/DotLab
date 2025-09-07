@@ -35,4 +35,10 @@ public interface IMergeRequestsClient
         long projectId,
         long mergeRequestId,
         CancellationToken ct = default);
+
+    [Put("/projects/{projectId}/merge_requests/{mergeRequestId}/merge")]
+    public Task<ApiResponse<MergeRequestResponse>> Merge(
+        long projectId, 
+        long mergeRequestId,
+        CancellationToken ct = default);
 }

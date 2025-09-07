@@ -2,6 +2,7 @@ using DotLab.Database;
 using DotLab.Database.Models.Releases;
 using DotLab.Gitlab.Clients;
 using DotLab.Gitlab.Models.Pipelines;
+using DotLab.Jobs.Main._06._Merge_Release_Branch;
 using DotLab.Mattermost.Clients;
 using DotLab.Mattermost.Models.Posts;
 using Hangfire;
@@ -77,10 +78,10 @@ public class WaitForSuccessfulMergeRequestJob(
 
         if (pipeline.Status is PipelineStatus.Success)
         {
-            //logger.LogInformation("Enqueuing job '{Job}' for release '{Id}'.", nameof(WaitForSuccessfulMergeRequestJob),
-            //    release.Id);
-            //jobClient.Enqueue<WaitForSuccessfulMergeRequestJob>(j =>
-            //    j.RunAsync(release.Id, JobCancellationToken.Null));
+            logger.LogInformation("Enqueuing job '{Job}' for release '{Id}'.", nameof(MergeReleaseBranchJob),
+                release.Id);
+            jobClient.Enqueue<MergeReleaseBranchJob>(j =>
+                j.RunAsync(release.Id, JobCancellationToken.Null));
         }
         else
         {

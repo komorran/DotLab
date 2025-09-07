@@ -13,26 +13,37 @@ public sealed class GitlabBranchesClient(IBranchesClient api, ILogger<GitlabBran
     {
         var resp = await api.GetBranchAsync(projectId, branchName, ct);
 
-        if (resp.StatusCode == HttpStatusCode.NotFound)
+        return resp.StatusCode switch
         {
-            return null;
-        }
-
-        EnsureSuccessOrThrow(resp, $"GET branch '{branchName}' in project {projectId}");
-        return resp.Content!;
+            HttpStatusCode.OK => resp.Content!, // 200 - Successfully retrieved branch
+            HttpStatusCode.Unauthorized => throw new HttpUnauthorizedException(
+                $"Unauthorized access. Invalid or missing access token. {ErrorText(resp)}"),
+            HttpStatusCode.Forbidden => throw new HttpForbiddenException(
+                $"Forbidden to access branch '{branchName}' in project {projectId}. {ErrorText(resp)}"),
+            HttpStatusCode.NotFound => null, // Branch or project not found
+            _ => throw new HttpRequestException(
+                $"Failed to get branch '{branchName}' in project {projectId}: {ErrorText(resp)}")
+        };
     }
 
     public async Task<IReadOnlyList<BranchResponse>> ListBranchesAsync(long projectId, CancellationToken ct = default)
     {
         var resp = await api.ListBranchesAsync(projectId, ct);
 
-        if (resp.StatusCode == HttpStatusCode.NotFound)
+        return resp.StatusCode switch
         {
-            throw new HttpNotFoundException($"Project {projectId} not found (404). {ErrorText(resp)}");
-        }
-
-        EnsureSuccessOrThrow(resp, $"LIST branches of project {projectId}");
-        return resp.Content ?? [];
+            HttpStatusCode.OK => resp.Content ?? [], // 200 - Successfully retrieved branches list
+            HttpStatusCode.BadRequest => throw new HttpBadRequestException(
+                $"Invalid request parameters for listing branches of project {projectId}. {ErrorText(resp)}"),
+            HttpStatusCode.Unauthorized => throw new HttpUnauthorizedException(
+                $"Unauthorized access. Invalid or missing access token. {ErrorText(resp)}"),
+            HttpStatusCode.Forbidden => throw new HttpForbiddenException(
+                $"Forbidden to access branches for project {projectId}. {ErrorText(resp)}"),
+            HttpStatusCode.NotFound => throw new HttpNotFoundException(
+                $"Project {projectId} not found. {ErrorText(resp)}"),
+            _ => throw new HttpRequestException(
+                $"Failed to list branches for project {projectId}: {ErrorText(resp)}")
+        };
     }
 
     public async Task<BranchResponse> CreateBranchAsync(long projectId, string branchName, string @ref,
@@ -40,36 +51,35 @@ public sealed class GitlabBranchesClient(IBranchesClient api, ILogger<GitlabBran
     {
         var resp = await api.CreateBranchAsync(projectId, branchName, @ref, ct);
 
-        if (resp.StatusCode == HttpStatusCode.Created)
+        return resp.StatusCode switch
         {
-            return resp.Content!;
-        }
+            HttpStatusCode.Created => resp.Content!, // 201 - Branch successfully created
+            HttpStatusCode.BadRequest => HandleCreateBranchBadRequest(branchName, @ref, resp),
+            HttpStatusCode.Unauthorized => throw new HttpUnauthorizedException(
+                $"Unauthorized access. Invalid or missing access token. {ErrorText(resp)}"),
+            HttpStatusCode.Forbidden => throw new HttpForbiddenException(
+                $"Forbidden to create branch '{branchName}' in project {projectId}. Insufficient permissions. {ErrorText(resp)}"),
+            HttpStatusCode.NotFound => throw new HttpNotFoundException(
+                $"Project {projectId} or reference '{@ref}' not found. {ErrorText(resp)}"),
+            HttpStatusCode.Conflict => throw new HttpConflictException(
+                $"Branch '{branchName}' already exists in project {projectId}. {ErrorText(resp)}"),
+            _ => throw new HttpRequestException(
+                $"Failed to create branch '{branchName}' from '{@ref}' in project {projectId}: {ErrorText(resp)}")
+        };
+    }
 
-        if (resp.StatusCode == HttpStatusCode.BadRequest)
-        {
-            var msg = ErrorText(resp);
-            if (msg.Contains("already exists", StringComparison.OrdinalIgnoreCase))
-                throw new HttpConflictException($"Branch '{branchName}' already exists. {msg}");
-            if (msg.Contains("ref", StringComparison.OrdinalIgnoreCase) &&
-                msg.Contains("invalid", StringComparison.OrdinalIgnoreCase))
-                throw new HttpBadRequestException($"Ref '{@ref}' is invalid. {msg}");
+    private BranchResponse HandleCreateBranchBadRequest(string branchName, string @ref, global::Refit.ApiResponse<BranchResponse> resp)
+    {
+        var msg = ErrorText(resp);
+        
+        if (msg.Contains("already exists", StringComparison.OrdinalIgnoreCase))
+            throw new HttpConflictException($"Branch '{branchName}' already exists. {msg}");
+        
+        if (msg.Contains("ref", StringComparison.OrdinalIgnoreCase) &&
+            msg.Contains("invalid", StringComparison.OrdinalIgnoreCase))
+            throw new HttpBadRequestException($"Reference '{@ref}' is invalid or does not exist. {msg}");
 
-            throw new HttpBadRequestException($"Bad request on create branch '{branchName}' from '{@ref}'. {msg}");
-        }
-
-        if (resp.StatusCode == HttpStatusCode.Forbidden)
-        {
-            throw new HttpForbiddenException(
-                $"Forbidden to create branch '{branchName}' in project {projectId}. {ErrorText(resp)}");
-        }
-
-        if (resp.StatusCode == HttpStatusCode.NotFound)
-        {
-            throw new HttpNotFoundException($"Project {projectId} or ref '{@ref}' not found. {ErrorText(resp)}");
-        }
-
-        EnsureSuccessOrThrow(resp, $"CREATE branch '{branchName}' from '{@ref}' in project {projectId}");
-        return resp.Content!;
+        throw new HttpBadRequestException($"Invalid request to create branch '{branchName}' from '{@ref}'. {msg}");
     }
 
     public async Task<DeleteBranchOutcome> DeleteBranchAsync(long projectId, string branchName,
