@@ -11,17 +11,17 @@ using Microsoft.Extensions.Logging;
 
 namespace DotLab.Jobs.Main._02._Apply_Jira_Version;
 
-public class ApplyVersionToTaskJob(
+public class ApplyVersionToTaskReleaseJob(
     IBackgroundJobClient jobClient,
     AppDbContext dbContext,
     JiraIssuesClient jiraIssuesClient,
     JiraVersionsClient jiraVersionsClient,
     MattermostPostsClient mattermostPostsClient,
-    ILogger<ApplyVersionToTaskJob> logger
-) : JobBase<ApplyVersionToTaskJob>(jobClient, dbContext, mattermostPostsClient, logger)
+    ILogger<ApplyVersionToTaskReleaseJob> logger
+) : ReleaseJobBase<ApplyVersionToTaskReleaseJob>(jobClient, dbContext, mattermostPostsClient, logger)
 {
     private readonly AppDbContext _dbContext = dbContext;
-    private readonly ILogger<ApplyVersionToTaskJob> _logger = logger;
+    private readonly ILogger<ApplyVersionToTaskReleaseJob> _logger = logger;
     
     private const string SearchQuery = "fixVersion = \"{version}\"";
 
@@ -82,7 +82,7 @@ public class ApplyVersionToTaskJob(
             await SendMissingIssuesAddedNotification(release, addedIssues);
         }
 
-        EnqueueNextJob<CreateReleaseBranchJob>(releaseId);
+        EnqueueNextJob<CreateReleaseBranchReleaseJob>(releaseId);
 
         LogEndJob(releaseId);
     }

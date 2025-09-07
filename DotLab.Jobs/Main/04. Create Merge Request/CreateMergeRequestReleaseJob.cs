@@ -9,15 +9,15 @@ using Microsoft.Extensions.Logging;
 
 namespace DotLab.Jobs.Main._04._Create_Merge_Request;
 
-public class CreateMergeRequestJob(
+public class CreateMergeRequestReleaseJob(
     IBackgroundJobClient jobClient,
     AppDbContext dbContext,
     GitlabMergeRequestsClient mergeRequestsClient,
     MattermostPostsClient mattermostPostsClient,
-    ILogger<CreateMergeRequestJob> logger) : JobBase<CreateMergeRequestJob>(jobClient, dbContext, mattermostPostsClient, logger)
+    ILogger<CreateMergeRequestReleaseJob> logger) : ReleaseJobBase<CreateMergeRequestReleaseJob>(jobClient, dbContext, mattermostPostsClient, logger)
 {
     private readonly AppDbContext _dbContext = dbContext;
-    private readonly ILogger<CreateMergeRequestJob> _logger = logger;
+    private readonly ILogger<CreateMergeRequestReleaseJob> _logger = logger;
     
     protected override ReleaseSteps CurrentStep => ReleaseSteps.CreatingMergeRequest;
     public override ReleaseSteps PreviousStep => ReleaseSteps.CreatingBranch;
@@ -51,7 +51,7 @@ public class CreateMergeRequestJob(
             await SendMergeRequestNotification(release);
         }
         
-        EnqueueNextJob<WaitForSuccessfulMergeRequestJob>(releaseId);
+        EnqueueNextJob<WaitForSuccessfulMergeRequestReleaseJob>(releaseId);
         
         LogEndJob(releaseId);
     }

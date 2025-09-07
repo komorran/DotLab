@@ -10,15 +10,15 @@ using Microsoft.Extensions.Logging;
 
 namespace DotLab.Jobs.Main._07._Close_Jira_Issues;
 
-public class CloseJiraIssuesJob(
+public class CloseJiraIssuesReleaseJob(
     IBackgroundJobClient jobClient,
     AppDbContext dbContext,
     JiraIssuesClient jiraIssuesClient,
     MattermostPostsClient mattermostPostsClient,
-    ILogger<CloseJiraIssuesJob> logger) : JobBase<CloseJiraIssuesJob>(jobClient, dbContext, mattermostPostsClient, logger)
+    ILogger<CloseJiraIssuesReleaseJob> logger) : ReleaseJobBase<CloseJiraIssuesReleaseJob>(jobClient, dbContext, mattermostPostsClient, logger)
 {
     private readonly AppDbContext _dbContext = dbContext;
-    private readonly ILogger<CloseJiraIssuesJob> _logger = logger;
+    private readonly ILogger<CloseJiraIssuesReleaseJob> _logger = logger;
 
     protected override ReleaseSteps CurrentStep => ReleaseSteps.ClosingJiraIssues;
     public override ReleaseSteps PreviousStep => ReleaseSteps.MergingReleaseBranch;
@@ -62,7 +62,7 @@ public class CloseJiraIssuesJob(
         await SendClosedIssuesNotification(closedTasks, release);
         await SendFailedIssuesNotification(notClosedTasks, release);
         
-        EnqueueNextJob<CloseJiraVersionJob>(releaseId);
+        EnqueueNextJob<CloseJiraVersionReleaseJob>(releaseId);
         
        LogEndJob(releaseId);
     }

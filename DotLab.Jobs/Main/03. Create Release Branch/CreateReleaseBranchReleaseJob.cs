@@ -11,16 +11,16 @@ using Microsoft.Extensions.Logging;
 
 namespace DotLab.Jobs.Main._03._Create_Release_Branch;
 
-public class CreateReleaseBranchJob(
+public class CreateReleaseBranchReleaseJob(
     IBackgroundJobClient jobClient,
     AppDbContext dbContext,
     IGitRepositoryClient gitRepositoryClient,
     JiraIssuesClient jiraIssuesClient,
     MattermostPostsClient mattermostPostsClient,
-    ILogger<CreateReleaseBranchJob> logger) : JobBase<CreateReleaseBranchJob>(jobClient, dbContext, mattermostPostsClient, logger)
+    ILogger<CreateReleaseBranchReleaseJob> logger) : ReleaseJobBase<CreateReleaseBranchReleaseJob>(jobClient, dbContext, mattermostPostsClient, logger)
 {
     private readonly AppDbContext _dbContext = dbContext;
-    private readonly ILogger<CreateReleaseBranchJob> _logger = logger;
+    private readonly ILogger<CreateReleaseBranchReleaseJob> _logger = logger;
     
     protected override ReleaseSteps CurrentStep => ReleaseSteps.CreatingBranch;
     public override ReleaseSteps PreviousStep => ReleaseSteps.ApplyingVersionToTask;
@@ -100,7 +100,7 @@ public class CreateReleaseBranchJob(
 
         if (conflicts.Count == 0)
         {
-            EnqueueNextJob<CreateMergeRequestJob>(releaseId);
+            EnqueueNextJob<CreateMergeRequestReleaseJob>(releaseId);
         }
 
         LogEndJob(releaseId);

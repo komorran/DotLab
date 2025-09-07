@@ -10,15 +10,15 @@ using Microsoft.Extensions.Logging;
 
 namespace DotLab.Jobs.Main._01._Fetch_Jira_Tasks;
 
-public sealed class FetchTasksJob(
+public sealed class FetchTasksReleaseJob(
     IBackgroundJobClient jobClient,
     AppDbContext dbContext,
     MattermostPostsClient mattermostPostsClient,
     JiraIssuesClient jiraIssuesClient,
-    ILogger<FetchTasksJob> logger
-) : JobBase<FetchTasksJob>(jobClient, dbContext, mattermostPostsClient, logger)
+    ILogger<FetchTasksReleaseJob> logger
+) : ReleaseJobBase<FetchTasksReleaseJob>(jobClient, dbContext, mattermostPostsClient, logger)
 {
-    private readonly ILogger<FetchTasksJob> _logger = logger;
+    private readonly ILogger<FetchTasksReleaseJob> _logger = logger;
     private readonly AppDbContext _dbContext = dbContext;
 
     private const string SearchQuery = "component in ({component}) AND status = \"{status}\"";
@@ -76,7 +76,7 @@ public sealed class FetchTasksJob(
         
         await SendSuccessNotification(release, tasks);
         
-        EnqueueNextJob<ApplyVersionToTaskJob>(releaseId);
+        EnqueueNextJob<ApplyVersionToTaskReleaseJob>(releaseId);
         
         LogEndJob(releaseId);
     }

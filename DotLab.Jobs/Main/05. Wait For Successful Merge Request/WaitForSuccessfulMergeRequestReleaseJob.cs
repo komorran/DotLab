@@ -10,15 +10,15 @@ using Microsoft.Extensions.Logging;
 
 namespace DotLab.Jobs.Main._05._Wait_For_Successful_Merge_Request;
 
-public class WaitForSuccessfulMergeRequestJob(
+public class WaitForSuccessfulMergeRequestReleaseJob(
     IBackgroundJobClient jobClient,
     AppDbContext dbContext,
     GitlabMergeRequestsClient mergeRequestsClient,
     MattermostPostsClient mattermostPostsClient,
-    ILogger<WaitForSuccessfulMergeRequestJob> logger) : JobBase<WaitForSuccessfulMergeRequestJob>(jobClient, dbContext, mattermostPostsClient, logger)
+    ILogger<WaitForSuccessfulMergeRequestReleaseJob> logger) : ReleaseJobBase<WaitForSuccessfulMergeRequestReleaseJob>(jobClient, dbContext, mattermostPostsClient, logger)
 {
     private readonly AppDbContext _dbContext = dbContext;
-    private readonly ILogger<WaitForSuccessfulMergeRequestJob> _logger = logger;
+    private readonly ILogger<WaitForSuccessfulMergeRequestReleaseJob> _logger = logger;
 
     protected override ReleaseSteps CurrentStep => ReleaseSteps.WaitingMergeRequestPipeline;
     public override ReleaseSteps PreviousStep => ReleaseSteps.CreatingMergeRequest;
@@ -67,7 +67,7 @@ public class WaitForSuccessfulMergeRequestJob(
 
         if (pipeline.Status is PipelineStatus.Success)
         {
-            EnqueueNextJob<MergeReleaseBranchJob>(releaseId);
+            EnqueueNextJob<MergeReleaseBranchReleaseJob>(releaseId);
         }
         else
         {
@@ -75,7 +75,7 @@ public class WaitForSuccessfulMergeRequestJob(
             var remainingTime = release.Deadline.ToLocalTime() - DateTimeOffset.Now.ToLocalTime();
             if (remainingTime > timeBeforeDeadline)
             {
-                ScheduleNextJob<WaitForSuccessfulMergeRequestJob>(releaseId, TimeSpan.FromSeconds(30));
+                ScheduleNextJob<WaitForSuccessfulMergeRequestReleaseJob>(releaseId, TimeSpan.FromSeconds(30));
             }
             else
             {

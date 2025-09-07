@@ -8,15 +8,15 @@ using Microsoft.Extensions.Logging;
 
 namespace DotLab.Jobs.Main._06._Merge_Release_Branch;
 
-public class MergeReleaseBranchJob(
+public class MergeReleaseBranchReleaseJob(
     IBackgroundJobClient jobClient,
     AppDbContext dbContext,
     GitlabMergeRequestsClient mergeRequestsClient,
     MattermostPostsClient mattermostPostsClient,
-    ILogger<MergeReleaseBranchJob> logger) : JobBase<MergeReleaseBranchJob>(jobClient, dbContext, mattermostPostsClient, logger)
+    ILogger<MergeReleaseBranchReleaseJob> logger) : ReleaseJobBase<MergeReleaseBranchReleaseJob>(jobClient, dbContext, mattermostPostsClient, logger)
 {
     private readonly AppDbContext _dbContext = dbContext;
-    private readonly ILogger<MergeReleaseBranchJob> _logger = logger;
+    private readonly ILogger<MergeReleaseBranchReleaseJob> _logger = logger;
 
     protected override ReleaseSteps CurrentStep => ReleaseSteps.MergingReleaseBranch;
     public override ReleaseSteps PreviousStep => ReleaseSteps.WaitingMergeRequestPipeline;
@@ -60,7 +60,7 @@ public class MergeReleaseBranchJob(
         _logger.LogInformation("MR '{Id}' has been merged.", release.MergeRequestId);
         await SendMergeSuccessNotification(release);
         
-        EnqueueNextJob<CloseJiraIssuesJob>(releaseId);
+        EnqueueNextJob<CloseJiraIssuesReleaseJob>(releaseId);
         
         LogEndJob(releaseId);
     }

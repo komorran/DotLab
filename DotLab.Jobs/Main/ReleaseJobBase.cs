@@ -8,7 +8,7 @@ using Microsoft.Extensions.Logging;
 
 namespace DotLab.Jobs.Main;
 
-public abstract class JobBase<T>(
+public abstract class ReleaseJobBase<T>(
     IBackgroundJobClient jobClient, 
     AppDbContext dbContext, 
     MattermostPostsClient mattermostPostsClient, 
@@ -71,7 +71,7 @@ public abstract class JobBase<T>(
         return true;
     }
 
-    protected void EnqueueNextJob<TNext>(Guid releaseId) where TNext : JobBase<TNext>
+    protected void EnqueueNextJob<TNext>(Guid releaseId) where TNext : ReleaseJobBase<TNext>
     {
         _logger.LogInformation("Enqueuing job '{Job}' for release '{Id}'.", 
             typeof(TNext).Name,
@@ -80,7 +80,7 @@ public abstract class JobBase<T>(
         jobClient.Enqueue<TNext>(j => j.RunAsync(releaseId, JobCancellationToken.Null));
     }
 
-    protected void ScheduleNextJob<TNext>(Guid releaseId, TimeSpan delay) where TNext : JobBase<TNext>
+    protected void ScheduleNextJob<TNext>(Guid releaseId, TimeSpan delay) where TNext : ReleaseJobBase<TNext>
     {
         _logger.LogInformation("Scheduling job '{Job}' for release '{Id}'.", 
             typeof(TNext).Name,

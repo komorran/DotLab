@@ -8,15 +8,15 @@ using Microsoft.Extensions.Logging;
 
 namespace DotLab.Jobs.Main._08._Close_Jira_Version;
 
-public class CloseJiraVersionJob(
+public class CloseJiraVersionReleaseJob(
     IBackgroundJobClient jobClient,
     AppDbContext dbContext,
     JiraVersionsClient jiraVersionsClient,
     MattermostPostsClient mattermostPostsClient,
-    ILogger<CloseJiraVersionJob> logger) : JobBase<CloseJiraVersionJob>(jobClient, dbContext, mattermostPostsClient, logger)
+    ILogger<CloseJiraVersionReleaseJob> logger) : ReleaseJobBase<CloseJiraVersionReleaseJob>(jobClient, dbContext, mattermostPostsClient, logger)
 {
     private readonly AppDbContext _dbContext = dbContext;
-    private readonly ILogger<CloseJiraVersionJob> _logger = logger;
+    private readonly ILogger<CloseJiraVersionReleaseJob> _logger = logger;
 
     protected override ReleaseSteps CurrentStep => ReleaseSteps.ClosingJiraVersion;
     public override ReleaseSteps PreviousStep => ReleaseSteps.ClosingJiraIssues;

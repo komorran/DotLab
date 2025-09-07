@@ -115,7 +115,7 @@ public class FetchPlannedReleasesJobTests
         VerifyLogCalled(LogLevel.Information, "Job 'FetchPlannedReleasesJob' has been started.", Times.Once());
         VerifyLogCalled(LogLevel.Information, $"Starting Jira tasks processing for release '{release.Id}'.",
             Times.Once());
-        VerifyLogCalled(LogLevel.Information, $"Enqueuing job 'FetchTasksJob' for release '{release.Id}'.",
+        VerifyLogCalled(LogLevel.Information, $"Enqueuing job 'FetchTasksReleaseJob' for release '{release.Id}'.",
             Times.Once());
         VerifyLogCalled(LogLevel.Information,
             $"Job 'FetchPlannedReleasesJob' for release '{release.Id}' has been completed.", Times.Once());
