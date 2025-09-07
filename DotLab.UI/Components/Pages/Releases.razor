@@ -1,0 +1,493 @@
+@page "/releases"
+@using DotLab.API.Models.Releases
+@using DotLab.API.Models.Versions
+@using DotLab.Database.Models.Releases
+@using Microsoft.JSInterop
+@inject HttpClient Http
+@inject IJSRuntime JSRuntime
+@rendermode InteractiveServer
+
+<PageTitle>Releases - DotLab</PageTitle>
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h1>Releases</h1>
+    <button class="btn btn-primary" @onclick="ShowCreateModal">
+        <i class="bi bi-plus-lg me-2"></i>New Release
+    </button>
+</div>
+
+<!-- Filters -->
+<div class="gitlab-card mb-4">
+    <div class="row g-3">
+        <div class="col-md-3">
+            <label class="form-label">Version</label>
+            <select class="form-select" @bind="versionFilter" @bind:after="OnFilterChanged">
+                <option value="0">All Versions</option>
+                @if (versions != null)
+                {
+                    @foreach (var version in versions)
+                    {
+                        <option value="@version.Id">@version.Name</option>
+                    }
+                }
+            </select>
+        </div>
+        <div class="col-md-2">
+            <label class="form-label">Status</label>
+            <select class="form-select" @bind="statusFilter" @bind:after="OnFilterChanged">
+                <option value="">All Statuses</option>
+                <option value="Planned">Planned</option>
+                <option value="InProgress">In Progress</option>
+                <option value="WaitingManualAction">Waiting Action</option>
+                <option value="Success">Success</option>
+                <option value="Failed">Failed</option>
+                <option value="Cancelled">Cancelled</option>
+            </select>
+        </div>
+        <div class="col-md-2">
+            <label class="form-label">Current Step</label>
+            <select class="form-select" @bind="stepFilter" @bind:after="OnFilterChanged">
+                <option value="">All Steps</option>
+                <option value="Init">Initializing</option>
+                <option value="FetchingTasks">Fetching Tasks</option>
+                <option value="ApplyingVersionToTask">Applying Version</option>
+                <option value="CreatingBranch">Creating Branch</option>
+                <option value="CreatingMergeRequest">Creating MR</option>
+                <option value="WaitingMergeRequestPipeline">Waiting Pipeline</option>
+                <option value="MergingReleaseBranch">Merging Branch</option>
+                <option value="ClosingJiraIssues">Closing Issues</option>
+                <option value="ClosingJiraVersion">Closing Version</option>
+                <option value="Done">Completed</option>
+            </select>
+        </div>
+        <div class="col-md-2">
+            <label class="form-label">Date Range</label>
+            <select class="form-select" @bind="dateFilter" @bind:after="OnFilterChanged">
+                <option value="">All Dates</option>
+                <option value="today">Today</option>
+                <option value="week">This Week</option>
+                <option value="month">This Month</option>
+                <option value="overdue">Overdue</option>
+            </select>
+        </div>
+        <div class="col-md-3 d-flex align-items-end">
+            <button class="btn btn-outline-secondary w-100" @onclick="ClearFilters">
+                <i class="bi bi-x-circle me-1"></i>Clear Filters
+            </button>
+        </div>
+    </div>
+</div>
+
+@if (releases == null)
+{
+    <div class="text-center p-4">
+        <div class="spinner-border text-primary" role="status">
+            <span class="visually-hidden">Loading...</span>
+        </div>
+        <p class="mt-2">Loading releases...</p>
+    </div>
+}
+else if (!filteredReleases.Any())
+{
+    <div class="gitlab-card text-center">
+        <h3>No releases found</h3>
+        <p class="text-muted">Create your first release to get started.</p>
+        <button class="btn btn-primary" @onclick="ShowCreateModal">
+            <i class="bi bi-plus-lg me-2"></i>Create Release
+        </button>
+    </div>
+}
+else
+{
+    <div class="gitlab-card">
+        <table class="table table-hover gitlab-table mb-0">
+            <thead>
+                <tr>
+                    <th>Version</th>
+                    <th>Timeline</th>
+                    <th>Current Step</th>
+                    <th>Status</th>
+                    <th>Tasks</th>
+                    <th class="text-end">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var release in filteredReleases.OrderByDescending(r => r.Created))
+                {
+                    <tr>
+                        <td>
+                            @{
+                                var version = versions?.FirstOrDefault(v => v.Id == release.VersionId);
+                            }
+                            @if (version != null)
+                            {
+                                <strong>@version.Name</strong>
+                            }
+                            else
+                            {
+                                <span class="text-warning">Unknown Version (@release.VersionId)</span>
+                            }
+                            <br />
+                            <small class="text-muted">@release.Id.ToString()[..8]...</small>
+                        </td>
+                        <td>
+                            <div class="small">
+                                <div><strong>Start:</strong> @release.PlannedStart.ToString("MMM dd, yyyy")</div>
+                                <div><strong>Deadline:</strong> @release.Deadline.ToString("MMM dd, yyyy")</div>
+                                @if (release.End.HasValue)
+                                {
+                                    <div><strong>Ended:</strong> @release.End.Value.ToString("MMM dd, yyyy")</div>
+                                }
+                            </div>
+                        </td>
+                        <td>
+                            <span class="badge" style="@GetStepBadgeStyle(release.CurrentStep)">
+                                @GetStepDisplayName(release.CurrentStep)
+                            </span>
+                        </td>
+                        <td>
+                            <span class="badge" style="@GetStatusBadgeStyle(release.Status)">
+                                <i class="@GetStatusIcon(release.Status) me-1"></i>@release.Status
+                            </span>
+                        </td>
+                        <td>
+                            @if (release.Tasks.Any())
+                            {
+                                <div class="d-flex flex-wrap gap-1">
+                                    @foreach (var task in release.Tasks.Take(3))
+                                    {
+                                        <span class="badge bg-secondary small">@task.Key</span>
+                                    }
+                                    @if (release.Tasks.Count > 3)
+                                    {
+                                        <span class="badge bg-light text-dark small">+@(release.Tasks.Count - 3) more</span>
+                                    }
+                                </div>
+                            }
+                            else
+                            {
+                                <span class="text-muted small">No tasks</span>
+                            }
+                        </td>
+                        <td class="text-end">
+                            <div class="d-flex gap-2 justify-content-end">
+                                @if (!string.IsNullOrEmpty(release.ReleaseThreadId))
+                                {
+                                    <button class="btn btn-link p-0" title="View Thread"
+                                            style="color: var(--gitlab-purple); border: none; background: none;">
+                                        <i class="bi bi-chat-dots fs-5"></i>
+                                    </button>
+                                }
+                                @if (release.MergeRequestId.HasValue)
+                                {
+                                    <button class="btn btn-link p-0" title="View Merge Request"
+                                            style="color: var(--gitlab-orange); border: none; background: none;">
+                                        <i class="bi bi-git fs-5"></i>
+                                    </button>
+                                }
+                                <button class="btn btn-link p-0" @onclick="() => EditRelease(release)" title="Edit Release"
+                                        style="color: var(--gitlab-blue); border: none; background: none;">
+                                    <i class="bi bi-pencil-square fs-5"></i>
+                                </button>
+                                <button class="btn btn-link p-0" @onclick="() => DeleteRelease(release.Id)" title="Delete Release"
+                                        style="color: var(--gitlab-red); border: none; background: none;">
+                                    <i class="bi bi-trash3 fs-5"></i>
+                                </button>
+                            </div>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}
+
+<!-- Create/Edit Release Modal -->
+@if (showModal)
+{
+    <div class="modal show d-block" tabindex="-1" style="background-color: rgba(0,0,0,0.5);">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">@(editingRelease != null ? "Edit Release" : "Create New Release")</h5>
+                    <button type="button" class="btn-close" @onclick="HideModal"></button>
+                </div>
+                <EditForm Model="releaseForm" OnValidSubmit="SaveRelease">
+                    <DataAnnotationsValidator />
+                    <div class="modal-body">
+                        <div class="mb-3">
+                            <label class="form-label">Version *</label>
+                            <InputSelect class="form-select" @bind-Value="releaseForm.VersionId">
+                                <option value="0">Select a version...</option>
+                                @if (versions != null)
+                                {
+                                    @foreach (var version in versions)
+                                    {
+                                        <option value="@version.Id">@version.Name</option>
+                                    }
+                                }
+                            </InputSelect>
+                            <ValidationMessage For="() => releaseForm.VersionId" />
+                        </div>
+                        
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Planned Start Date *</label>
+                                <InputDate class="form-control" @bind-Value="releaseForm.PlannedStart" />
+                                <ValidationMessage For="() => releaseForm.PlannedStart" />
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Deadline *</label>
+                                <InputDate class="form-control" @bind-Value="releaseForm.Deadline" />
+                                <ValidationMessage For="() => releaseForm.Deadline" />
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label">End Date (Optional)</label>
+                            <InputDate class="form-control" @bind-Value="releaseForm.End" />
+                            <div class="form-text">Leave empty if release is not completed yet.</div>
+                            <ValidationMessage For="() => releaseForm.End" />
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-outline-secondary" @onclick="HideModal">Cancel</button>
+                        <button type="submit" class="btn btn-primary" disabled="@isSaving">
+                            @if (isSaving)
+                            {
+                                <span class="spinner-border spinner-border-sm me-2" role="status"></span>
+                            }
+                            @(editingRelease != null ? "Update Release" : "Create Release")
+                        </button>
+                    </div>
+                </EditForm>
+            </div>
+        </div>
+    </div>
+}
+
+@code {
+    private List<ReleaseResponseDto>? releases;
+    private List<VersionResponseDto>? versions;
+    private bool showModal = false;
+    private bool isSaving = false;
+    private ReleaseResponseDto? editingRelease;
+    private ReleaseFormModel releaseForm = new();
+
+    // Filter fields
+    private int versionFilter = 0;
+    private string statusFilter = "";
+    private string stepFilter = "";
+    private string dateFilter = "";
+
+    private List<ReleaseResponseDto> filteredReleases => releases?.Where(r =>
+        (versionFilter == 0 || r.VersionId == versionFilter) &&
+        (string.IsNullOrEmpty(statusFilter) || r.Status.ToString() == statusFilter) &&
+        (string.IsNullOrEmpty(stepFilter) || r.CurrentStep.ToString() == stepFilter) &&
+        (string.IsNullOrEmpty(dateFilter) || IsInDateRange(r, dateFilter))
+    ).ToList() ?? new List<ReleaseResponseDto>();
+
+    private bool IsInDateRange(ReleaseResponseDto release, string dateRange) => dateRange switch
+    {
+        "today" => release.PlannedStart.Date == DateTimeOffset.Now.Date || release.Deadline.Date == DateTimeOffset.Now.Date,
+        "week" => IsInCurrentWeek(release.PlannedStart) || IsInCurrentWeek(release.Deadline),
+        "month" => release.PlannedStart.Month == DateTimeOffset.Now.Month || release.Deadline.Month == DateTimeOffset.Now.Month,
+        "overdue" => release.Deadline < DateTimeOffset.Now && !release.End.HasValue,
+        _ => true
+    };
+
+    private bool IsInCurrentWeek(DateTimeOffset date)
+    {
+        var now = DateTimeOffset.Now;
+        var startOfWeek = now.AddDays(-(int)now.DayOfWeek);
+        var endOfWeek = startOfWeek.AddDays(7);
+        return date >= startOfWeek && date < endOfWeek;
+    }
+
+    protected override async Task OnInitializedAsync()
+    {
+        await Task.WhenAll(LoadReleases(), LoadVersions());
+    }
+
+    private async Task LoadReleases()
+    {
+        try
+        {
+            releases = await Http.GetFromJsonAsync<List<ReleaseResponseDto>>("releases");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Failed to load releases: {ex.Message}");
+        }
+    }
+
+    private async Task LoadVersions()
+    {
+        try
+        {
+            versions = await Http.GetFromJsonAsync<List<VersionResponseDto>>("versions");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Failed to load versions: {ex.Message}");
+        }
+    }
+
+    private void ShowCreateModal()
+    {
+        editingRelease = null;
+        releaseForm = new ReleaseFormModel();
+        showModal = true;
+    }
+
+    private void EditRelease(ReleaseResponseDto release)
+    {
+        editingRelease = release;
+        releaseForm = new ReleaseFormModel
+        {
+            VersionId = release.VersionId,
+            PlannedStart = DateOnly.FromDateTime(release.PlannedStart.DateTime),
+            Deadline = DateOnly.FromDateTime(release.Deadline.DateTime),
+            End = release.End.HasValue ? DateOnly.FromDateTime(release.End.Value.DateTime) : null
+        };
+        showModal = true;
+    }
+
+    private void HideModal()
+    {
+        showModal = false;
+        editingRelease = null;
+    }
+
+    private async Task SaveRelease()
+    {
+        isSaving = true;
+        try
+        {
+            if (editingRelease != null)
+            {
+                // Update existing release
+                var updateDto = new ReleaseUpdateDto
+                {
+                    VersionId = releaseForm.VersionId,
+                    PlannedStart = releaseForm.PlannedStart.ToDateTime(TimeOnly.MinValue),
+                    Deadline = releaseForm.Deadline.ToDateTime(TimeOnly.MinValue),
+                    End = releaseForm.End?.ToDateTime(TimeOnly.MinValue)
+                };
+
+                await Http.PutAsJsonAsync($"releases/{editingRelease.Id}", updateDto);
+            }
+            else
+            {
+                // Create new release
+                var createDto = new ReleaseCreateDto
+                {
+                    VersionId = releaseForm.VersionId,
+                    PlannedStart = releaseForm.PlannedStart.ToDateTime(TimeOnly.MinValue),
+                    Deadline = releaseForm.Deadline.ToDateTime(TimeOnly.MinValue),
+                    End = releaseForm.End?.ToDateTime(TimeOnly.MinValue)
+                };
+
+                await Http.PostAsJsonAsync("releases", createDto);
+            }
+
+            await LoadReleases();
+            HideModal();
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Failed to save release: {ex.Message}");
+        }
+        finally
+        {
+            isSaving = false;
+        }
+    }
+
+    private async Task DeleteRelease(Guid releaseId)
+    {
+        try
+        {
+            bool confirmed = await JSRuntime.InvokeAsync<bool>("confirm", "Are you sure you want to delete this release?");
+            if (confirmed)
+            {
+                await Http.DeleteAsync($"releases/{releaseId}");
+                await LoadReleases();
+            }
+        }
+        catch (JSException)
+        {
+            Console.WriteLine("JavaScript not available for confirmation dialog");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Failed to delete release: {ex.Message}");
+        }
+    }
+
+    private void OnFilterChanged()
+    {
+        StateHasChanged();
+    }
+
+    private void ClearFilters()
+    {
+        versionFilter = 0;
+        statusFilter = "";
+        stepFilter = "";
+        dateFilter = "";
+        StateHasChanged();
+    }
+
+    private string GetStatusBadgeStyle(ReleaseStatus status) => status switch
+    {
+        ReleaseStatus.Planned => "background-color: var(--gitlab-text-muted); color: white;",
+        ReleaseStatus.InProgress => "background-color: var(--gitlab-blue); color: white;",
+        ReleaseStatus.WaitingManualAction => "background-color: var(--gitlab-orange); color: white;",
+        ReleaseStatus.Success => "background-color: var(--gitlab-green); color: white;",
+        ReleaseStatus.Failed => "background-color: var(--gitlab-red); color: white;",
+        ReleaseStatus.Cancelled => "background-color: var(--gitlab-text-muted); color: white;",
+        _ => "background-color: var(--gitlab-text-muted); color: white;"
+    };
+
+    private string GetStatusIcon(ReleaseStatus status) => status switch
+    {
+        ReleaseStatus.Planned => "bi bi-calendar",
+        ReleaseStatus.InProgress => "bi bi-play-circle",
+        ReleaseStatus.WaitingManualAction => "bi bi-pause-circle",
+        ReleaseStatus.Success => "bi bi-check-circle",
+        ReleaseStatus.Failed => "bi bi-x-circle",
+        ReleaseStatus.Cancelled => "bi bi-dash-circle",
+        _ => "bi bi-question-circle"
+    };
+
+    private string GetStepBadgeStyle(ReleaseSteps step) => step switch
+    {
+        ReleaseSteps.Done => "background-color: var(--gitlab-green); color: white;",
+        ReleaseSteps.Init => "background-color: var(--gitlab-text-muted); color: white;",
+        _ => "background-color: var(--gitlab-blue); color: white;"
+    };
+
+    private string GetStepDisplayName(ReleaseSteps step) => step switch
+    {
+        ReleaseSteps.Init => "Initializing",
+        ReleaseSteps.FetchingTasks => "Fetching Tasks",
+        ReleaseSteps.ApplyingVersionToTask => "Applying Version",
+        ReleaseSteps.CreatingBranch => "Creating Branch",
+        ReleaseSteps.CreatingMergeRequest => "Creating MR",
+        ReleaseSteps.WaitingMergeRequestPipeline => "Waiting Pipeline",
+        ReleaseSteps.MergingReleaseBranch => "Merging Branch",
+        ReleaseSteps.ClosingJiraIssues => "Closing Issues",
+        ReleaseSteps.ClosingJiraVersion => "Closing Version",
+        ReleaseSteps.Done => "Completed",
+        _ => step.ToString()
+    };
+
+    public class ReleaseFormModel
+    {
+        public int VersionId { get; set; }
+        public DateOnly PlannedStart { get; set; } = DateOnly.FromDateTime(DateTime.Now);
+        public DateOnly Deadline { get; set; } = DateOnly.FromDateTime(DateTime.Now.AddDays(7));
+        public DateOnly? End { get; set; }
+    }
+}

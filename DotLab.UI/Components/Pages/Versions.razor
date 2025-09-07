@@ -1,0 +1,355 @@
+@page "/versions"
+@using DotLab.API.Models.Versions
+@using DotLab.API.Models.Projects
+@using Microsoft.JSInterop
+@inject HttpClient Http
+@inject IJSRuntime JSRuntime
+@rendermode InteractiveServer
+
+<PageTitle>Versions - DotLab</PageTitle>
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h1>Versions</h1>
+    <button class="btn btn-primary" @onclick="ShowCreateModal">
+        <i class="bi bi-plus-lg me-2"></i>New Version
+    </button>
+</div>
+
+<!-- Filters -->
+<div class="gitlab-card mb-4">
+    <div class="row g-3">
+        <div class="col-md-3">
+            <label class="form-label">Filter by Name</label>
+            <input type="text" class="form-control" placeholder="Search versions..." 
+                   @bind="nameFilter" @oninput="OnFilterChanged" />
+        </div>
+        <div class="col-md-3">
+            <label class="form-label">Project</label>
+            <select class="form-select" @bind="projectFilter" @bind:after="OnFilterChanged">
+                <option value="0">All Projects</option>
+                @if (projects != null)
+                {
+                    @foreach (var project in projects)
+                    {
+                        <option value="@project.Id">@project.Name</option>
+                    }
+                }
+            </select>
+        </div>
+        <div class="col-md-3">
+            <label class="form-label">Status</label>
+            <select class="form-select" @bind="statusFilter" @bind:after="OnFilterChanged">
+                <option value="">All Statuses</option>
+                <option value="released">Released</option>
+                <option value="pending">Pending</option>
+            </select>
+        </div>
+        <div class="col-md-3 d-flex align-items-end">
+            <button class="btn btn-outline-secondary w-100" @onclick="ClearFilters">
+                <i class="bi bi-x-circle me-1"></i>Clear
+            </button>
+        </div>
+    </div>
+</div>
+
+@if (versions == null)
+{
+    <div class="text-center p-4">
+        <div class="spinner-border text-primary" role="status">
+            <span class="visually-hidden">Loading...</span>
+        </div>
+        <p class="mt-2">Loading versions...</p>
+    </div>
+}
+else if (!filteredVersions.Any())
+{
+    <div class="gitlab-card text-center">
+        <h3>No versions found</h3>
+        <p class="text-muted">Create your first version to get started.</p>
+        <button class="btn btn-primary" @onclick="ShowCreateModal">
+            <i class="bi bi-plus-lg me-2"></i>Create Version
+        </button>
+    </div>
+}
+else
+{
+    <div class="gitlab-card">
+        <table class="table table-hover gitlab-table mb-0">
+            <thead>
+                <tr>
+                    <th>Version Name</th>
+                    <th>Project</th>
+                    <th>Status</th>
+                    <th class="text-end">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var version in filteredVersions)
+                {
+                    <tr>
+                        <td>
+                            <strong>@version.Name</strong>
+                        </td>
+                        <td>
+                            @{
+                                var project = projects?.FirstOrDefault(p => p.Id == version.ProjectId);
+                            }
+                            @if (project != null)
+                            {
+                                <span class="badge bg-secondary">@project.Name</span>
+                            }
+                            else
+                            {
+                                <span class="badge bg-warning">Unknown Project (@version.ProjectId)</span>
+                            }
+                        </td>
+                        <td>
+                            @if (version.IsReleased)
+                            {
+                                <span class="badge bg-success">
+                                    <i class="bi bi-check-circle me-1"></i>Released
+                                </span>
+                            }
+                            else
+                            {
+                                <span class="badge bg-warning">
+                                    <i class="bi bi-clock me-1"></i>Pending
+                                </span>
+                            }
+                        </td>
+                        <td class="text-end">
+                            <div class="d-flex gap-2 justify-content-end">
+                                <button class="btn btn-link p-0" @onclick="() => EditVersion(version)" title="Edit Version"
+                                        style="color: var(--gitlab-blue); border: none; background: none;">
+                                    <i class="bi bi-pencil-square fs-5"></i>
+                                </button>
+                                <button class="btn btn-link p-0" @onclick="() => DeleteVersion(version.Id)" title="Delete Version"
+                                        style="color: var(--gitlab-red); border: none; background: none;">
+                                    <i class="bi bi-trash3 fs-5"></i>
+                                </button>
+                            </div>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}
+
+<!-- Create/Edit Version Modal -->
+@if (showModal)
+{
+    <div class="modal show d-block" tabindex="-1" style="background-color: rgba(0,0,0,0.5);">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">@(editingVersion != null ? "Edit Version" : "Create New Version")</h5>
+                    <button type="button" class="btn-close" @onclick="HideModal"></button>
+                </div>
+                <EditForm Model="versionForm" OnValidSubmit="SaveVersion">
+                    <DataAnnotationsValidator />
+                    <div class="modal-body">
+                        <div class="mb-3">
+                            <label class="form-label">Version Name *</label>
+                            <InputText class="form-control" @bind-Value="versionForm.Name" placeholder="e.g., 1.0.0, v2.1.0" />
+                            <ValidationMessage For="() => versionForm.Name" />
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label class="form-label">Project *</label>
+                            <InputSelect class="form-select" @bind-Value="versionForm.ProjectId">
+                                <option value="0">Select a project...</option>
+                                @if (projects != null)
+                                {
+                                    @foreach (var project in projects)
+                                    {
+                                        <option value="@project.Id">@project.Name</option>
+                                    }
+                                }
+                            </InputSelect>
+                            <ValidationMessage For="() => versionForm.ProjectId" />
+                        </div>
+
+                        <div class="form-check mb-3">
+                            <InputCheckbox class="form-check-input" @bind-Value="versionForm.IsReleased" id="isReleased" />
+                            <label class="form-check-label" for="isReleased">
+                                Mark as Released
+                            </label>
+                            <div class="form-text">Check this if the version has already been released.</div>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-outline-secondary" @onclick="HideModal">Cancel</button>
+                        <button type="submit" class="btn btn-primary" disabled="@isSaving">
+                            @if (isSaving)
+                            {
+                                <span class="spinner-border spinner-border-sm me-2" role="status"></span>
+                            }
+                            @(editingVersion != null ? "Update Version" : "Create Version")
+                        </button>
+                    </div>
+                </EditForm>
+            </div>
+        </div>
+    </div>
+}
+
+@code {
+    private List<VersionResponseDto>? versions;
+    private List<ProjectResponseDto>? projects;
+    private bool showModal = false;
+    private bool isSaving = false;
+    private VersionResponseDto? editingVersion;
+    private VersionFormModel versionForm = new();
+
+    // Filter fields
+    private string nameFilter = "";
+    private int projectFilter = 0;
+    private string statusFilter = "";
+
+    private List<VersionResponseDto> filteredVersions => versions?.Where(v =>
+        (string.IsNullOrEmpty(nameFilter) || v.Name.Contains(nameFilter, StringComparison.OrdinalIgnoreCase)) &&
+        (projectFilter == 0 || v.ProjectId == projectFilter) &&
+        (string.IsNullOrEmpty(statusFilter) || 
+         (statusFilter == "released" && v.IsReleased) ||
+         (statusFilter == "pending" && !v.IsReleased))
+    ).ToList() ?? new List<VersionResponseDto>();
+
+    protected override async Task OnInitializedAsync()
+    {
+        await Task.WhenAll(LoadVersions(), LoadProjects());
+    }
+
+    private async Task LoadVersions()
+    {
+        try
+        {
+            versions = await Http.GetFromJsonAsync<List<VersionResponseDto>>("versions");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Failed to load versions: {ex.Message}");
+        }
+    }
+
+    private async Task LoadProjects()
+    {
+        try
+        {
+            projects = await Http.GetFromJsonAsync<List<ProjectResponseDto>>("projects");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Failed to load projects: {ex.Message}");
+        }
+    }
+
+    private void ShowCreateModal()
+    {
+        editingVersion = null;
+        versionForm = new VersionFormModel();
+        showModal = true;
+    }
+
+    private void EditVersion(VersionResponseDto version)
+    {
+        editingVersion = version;
+        versionForm = new VersionFormModel
+        {
+            Name = version.Name,
+            ProjectId = version.ProjectId,
+            IsReleased = version.IsReleased
+        };
+        showModal = true;
+    }
+
+    private void HideModal()
+    {
+        showModal = false;
+        editingVersion = null;
+    }
+
+    private async Task SaveVersion()
+    {
+        isSaving = true;
+        try
+        {
+            if (editingVersion != null)
+            {
+                // Update existing version
+                var updateDto = new VersionUpdateDto
+                {
+                    Name = versionForm.Name,
+                    ProjectId = versionForm.ProjectId,
+                    IsReleased = versionForm.IsReleased
+                };
+
+                await Http.PutAsJsonAsync($"versions/{editingVersion.Id}", updateDto);
+            }
+            else
+            {
+                // Create new version
+                var createDto = new VersionCreateDto
+                {
+                    Name = versionForm.Name,
+                    ProjectId = versionForm.ProjectId,
+                    IsReleased = versionForm.IsReleased
+                };
+
+                await Http.PostAsJsonAsync("versions", createDto);
+            }
+
+            await LoadVersions();
+            HideModal();
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Failed to save version: {ex.Message}");
+        }
+        finally
+        {
+            isSaving = false;
+        }
+    }
+
+    private async Task DeleteVersion(int versionId)
+    {
+        try
+        {
+            bool confirmed = await JSRuntime.InvokeAsync<bool>("confirm", "Are you sure you want to delete this version?");
+            if (confirmed)
+            {
+                await Http.DeleteAsync($"versions/{versionId}");
+                await LoadVersions();
+            }
+        }
+        catch (JSException)
+        {
+            Console.WriteLine("JavaScript not available for confirmation dialog");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Failed to delete version: {ex.Message}");
+        }
+    }
+
+    private void OnFilterChanged()
+    {
+        StateHasChanged();
+    }
+
+    private void ClearFilters()
+    {
+        nameFilter = "";
+        projectFilter = 0;
+        statusFilter = "";
+        StateHasChanged();
+    }
+
+    public class VersionFormModel
+    {
+        public string Name { get; set; } = "";
+        public int ProjectId { get; set; }
+        public bool IsReleased { get; set; } = false;
+    }
+}
