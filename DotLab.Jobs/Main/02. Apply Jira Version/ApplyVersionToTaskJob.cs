@@ -4,14 +4,14 @@ using DotLab.Database.Models.Releases;
 using DotLab.Jira.Clients;
 using DotLab.Jira.Models.Issues;
 using DotLab.Jira.Models.Versions;
-using DotLab.Jobs._03._Create_Release_Branch;
+using DotLab.Jobs.Main._03._Create_Release_Branch;
 using DotLab.Mattermost.Clients;
 using DotLab.Mattermost.Models.Posts;
 using Hangfire;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 
-namespace DotLab.Jobs._02._Apply_Jira_Version;
+namespace DotLab.Jobs.Main._02._Apply_Jira_Version;
 
 public class ApplyVersionToTaskJob(
     IBackgroundJobClient jobClient,

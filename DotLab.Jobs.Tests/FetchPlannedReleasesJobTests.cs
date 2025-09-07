@@ -1,7 +1,7 @@
 using DotLab.Database;
 using DotLab.Database.Models;
 using DotLab.Database.Models.Releases;
-using DotLab.Jobs._00._Init;
+using DotLab.Jobs.Main._00._Init;
 using DotLab.Mattermost.Abstractions;
 using DotLab.Mattermost.Models.Posts;
 using Hangfire;

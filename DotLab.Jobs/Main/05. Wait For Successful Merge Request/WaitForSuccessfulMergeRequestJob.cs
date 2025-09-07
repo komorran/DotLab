@@ -2,21 +2,20 @@ using DotLab.Database;
 using DotLab.Database.Models.Releases;
 using DotLab.Gitlab.Clients;
 using DotLab.Gitlab.Models.Pipelines;
-using DotLab.Jobs._04._Create_Merge_Request;
 using DotLab.Mattermost.Clients;
 using DotLab.Mattermost.Models.Posts;
 using Hangfire;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 
-namespace DotLab.Jobs._05._Wait_For_Successful_Merge_Request;
+namespace DotLab.Jobs.Main._05._Wait_For_Successful_Merge_Request;
 
 public class WaitForSuccessfulMergeRequestJob(
     IBackgroundJobClient jobClient,
     AppDbContext dbContext,
     GitlabMergeRequestsClient mergeRequestsClient,
     MattermostPostsClient mattermostPostsClient,
-    ILogger<CreateMergeRequestJob> logger)
+    ILogger<WaitForSuccessfulMergeRequestJob> logger)
 {
     [DisableConcurrentExecution(timeoutInSeconds: 10)]
     [AutomaticRetry(Attempts = 3, OnAttemptsExceeded = AttemptsExceededAction.Fail, DelaysInSeconds = [30])]
@@ -92,6 +91,7 @@ public class WaitForSuccessfulMergeRequestJob(
                 logger.LogInformation("Scheduling job '{Job}' for release '{Id}'.", 
                     nameof(WaitForSuccessfulMergeRequestJob),
                     release.Id);
+                
                 jobClient.Schedule<WaitForSuccessfulMergeRequestJob>(j =>
                         j.RunAsync(release.Id, JobCancellationToken.Null),
                     TimeSpan.FromSeconds(30));

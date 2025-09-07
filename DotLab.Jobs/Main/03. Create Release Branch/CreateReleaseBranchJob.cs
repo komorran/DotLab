@@ -3,7 +3,7 @@ using DotLab.Database;
 using DotLab.Database.Models.Releases;
 using DotLab.Gitlab.Clients.Git;
 using DotLab.Jira.Clients;
-using DotLab.Jobs._04._Create_Merge_Request;
+using DotLab.Jobs.Main._04._Create_Merge_Request;
 using DotLab.Mattermost.Clients;
 using DotLab.Mattermost.Models.Posts;
 using Hangfire;
@@ -11,7 +11,7 @@ using LibGit2Sharp;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 
-namespace DotLab.Jobs._03._Create_Release_Branch;
+namespace DotLab.Jobs.Main._03._Create_Release_Branch;
 
 public class CreateReleaseBranchJob(
     IBackgroundJobClient jobClient,

@@ -2,14 +2,14 @@ using DotLab.Database;
 using DotLab.Database.Models.Releases;
 using DotLab.Gitlab.Clients;
 using DotLab.Gitlab.Models.MergeRequests;
-using DotLab.Jobs._05._Wait_For_Successful_Merge_Request;
+using DotLab.Jobs.Main._05._Wait_For_Successful_Merge_Request;
 using DotLab.Mattermost.Clients;
 using DotLab.Mattermost.Models.Posts;
 using Hangfire;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 
-namespace DotLab.Jobs._04._Create_Merge_Request;
+namespace DotLab.Jobs.Main._04._Create_Merge_Request;
 
 public class CreateMergeRequestJob(
     IBackgroundJobClient jobClient,

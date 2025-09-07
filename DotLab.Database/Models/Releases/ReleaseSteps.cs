@@ -14,5 +14,11 @@ public enum ReleaseSteps
     
     WaitingMergeRequestPipeline,
     
+    MergingReleaseBranch,
+    
+    ClosingJiraIssues,
+    
+    ClosingJiraVersion,
+    
     Done
 }

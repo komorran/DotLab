@@ -4,7 +4,7 @@ using DotLab.Database;
 using DotLab.Gitlab;
 using DotLab.Jira;
 using DotLab.Jobs;
-using DotLab.Jobs._00._Init;
+using DotLab.Jobs.Main._00._Init;
 using DotLab.Mattermost;
 using Hangfire;
 
