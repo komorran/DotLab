@@ -5,9 +5,7 @@ using DotLab.Jira.Clients;
 using DotLab.Jira.Models.Issues;
 using DotLab.Jobs.Main._08._Close_Jira_Version;
 using DotLab.Mattermost.Clients;
-using DotLab.Mattermost.Models.Posts;
 using Hangfire;
-using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 
 namespace DotLab.Jobs.Main._07._Close_Jira_Issues;
@@ -17,41 +15,31 @@ public class CloseJiraIssuesJob(
     AppDbContext dbContext,
     JiraIssuesClient jiraIssuesClient,
     MattermostPostsClient mattermostPostsClient,
-    ILogger<CloseJiraIssuesJob> logger)
+    ILogger<CloseJiraIssuesJob> logger) : JobBase<CloseJiraIssuesJob>(jobClient, dbContext, mattermostPostsClient, logger)
 {
+    private readonly AppDbContext _dbContext = dbContext;
+    private readonly ILogger<CloseJiraIssuesJob> _logger = logger;
+
+    protected override ReleaseSteps CurrentStep => ReleaseSteps.ClosingJiraIssues;
+    public override ReleaseSteps PreviousStep => ReleaseSteps.MergingReleaseBranch;
+
     [DisableConcurrentExecution(timeoutInSeconds: 10)]
     [AutomaticRetry(Attempts = 3, OnAttemptsExceeded = AttemptsExceededAction.Fail, DelaysInSeconds = [30])]
     [Queue("dotlab-jobs")]
-    public async Task RunAsync(Guid releaseId, IJobCancellationToken cancellation)
+    public override async Task RunAsync(Guid releaseId, IJobCancellationToken cancellation)
     {
-        logger.LogInformation("Job '{Job}' has been started for release ''{Id}.",
-            nameof(CloseJiraIssuesJob),
-            releaseId);
+        LogStartJob(releaseId);
 
         cancellation.ThrowIfCancellationRequested();
 
-        var release = await dbContext.Releases
-            .Include(x => x.Tasks)
-            .Include(x => x.Version)
-            .ThenInclude(x => x.Project)
-            .ThenInclude(x => x.Workflow)
-            .SingleOrDefaultAsync(x => x.Id == releaseId, CancellationToken.None);
+        var release = await GetReleaseAsync(releaseId);
 
-        if (release is null)
+        if (IsReleaseProcessed(release))
         {
-            logger.LogError("Release '{ReleaseId}' not found.", releaseId);
-            throw new InvalidOperationException($"Release '{releaseId}' not found.");
-        }
-
-        if (release.CurrentStep is not (ReleaseSteps.MergingReleaseBranch or ReleaseSteps.ClosingJiraIssues))
-        {
-            logger.LogInformation("Release '{ReleaseId}' is already processed.", releaseId);
             return;
         }
-        
-        release.CurrentStep = ReleaseSteps.ClosingJiraIssues;
-        dbContext.Releases.Update(release);
-        await dbContext.SaveChangesAsync();
+
+        await UpdateReleaseStepAsync(release);
 
         var closedTasks = new List<ReleaseTask>();
         var notClosedTasks = new List<ReleaseTask>();
@@ -61,12 +49,12 @@ public class CloseJiraIssuesJob(
             
             if (isClosed)
             {
-                logger.LogInformation("Issue '{Issue}' has been closed.", releaseTask.Key);
+                _logger.LogInformation("Issue '{Issue}' has been closed.", releaseTask.Key);
                 closedTasks.Add(releaseTask);
             }
             else
             {
-                logger.LogWarning("Issue '{Issue}' cannot be closed.", releaseTask.Key);
+                _logger.LogWarning("Issue '{Issue}' cannot be closed.", releaseTask.Key);
                 notClosedTasks.Add(releaseTask);
             }
         }
@@ -74,14 +62,9 @@ public class CloseJiraIssuesJob(
         await SendClosedIssuesNotification(closedTasks, release);
         await SendFailedIssuesNotification(notClosedTasks, release);
         
-        logger.LogInformation("Enqueuing job '{Job}' for release '{Id}'.", nameof(CloseJiraVersionJob), release.Id);
-        jobClient.Enqueue<CloseJiraVersionJob>(j => 
-            j.RunAsync(release.Id, JobCancellationToken.Null));
+        EnqueueNextJob<CloseJiraVersionJob>(releaseId);
         
-        logger.LogInformation(
-            "Job '{Job}' for release '{Id}' has been completed.",
-            nameof(CloseJiraIssuesJob),
-            release.Id);
+       LogEndJob(releaseId);
     }
 
     private async Task<bool> CloseIssue(ReleaseTask releaseTask, Release release)
@@ -105,15 +88,8 @@ public class CloseJiraIssuesJob(
         {
             messageBuilder.AppendLine($"- [{closedIssue.Key}](todo)");
         }
-        
-        var post = new PostCreateRequest
-        {
-            ChannelId = release.Version.Project.NotificationsChannelId,
-            RootId = release.ReleaseThreadId,
-            Message = messageBuilder.ToString()
-        };
-        
-        await mattermostPostsClient.CreatePostAsync(post);
+
+        await SendReleaseThreadNotification(release, messageBuilder.ToString());
     }
     
     private async Task SendFailedIssuesNotification(List<ReleaseTask> failedIssues, Release release)
@@ -125,13 +101,6 @@ public class CloseJiraIssuesJob(
             messageBuilder.AppendLine($"- [{closedIssue.Key}](todo)");
         }
         
-        var post = new PostCreateRequest
-        {
-            ChannelId = release.Version.Project.NotificationsChannelId,
-            RootId = release.ReleaseThreadId,
-            Message = messageBuilder.ToString()
-        };
-        
-        await mattermostPostsClient.CreatePostAsync(post);
+        await SendReleaseThreadNotification(release, messageBuilder.ToString());
     }
 }
