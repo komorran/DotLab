@@ -96,7 +96,7 @@ public class ProjectControllerTests
         Assert.AreEqual("DotLab", dto.Name);
         Assert.IsNotNull(dto.Workflow);
         Assert.AreEqual("Ready", dto.Workflow.ReadyToReleaseStatusName);
-        Assert.AreEqual("DONE", dto.Workflow.FinalStatusId);
+        Assert.AreEqual("DONE", dto.Workflow.FinalTransitionId);
     }
 
     [TestMethod]
@@ -118,9 +118,9 @@ public class ProjectControllerTests
             Workflow = new ProjectWorkflowCreateDto
             {
                 ReadyToReleaseStatusName = "R",
-                ReadyToReleaseStatusId = "R",
+                ReadyToReleaseTransitionId = "R",
                 FinalStatusName = "F",
-                FinalStatusId = "F"
+                FinalTransitionId = "F"
             },
             GitProjectUrl = "https://gitlab.com/test/testproject"
         };
@@ -151,9 +151,9 @@ public class ProjectControllerTests
             Workflow = new ProjectWorkflowCreateDto
             {
                 ReadyToReleaseStatusName = "Ready",
-                ReadyToReleaseStatusId = "RDY",
+                ReadyToReleaseTransitionId = "RDY",
                 FinalStatusName = "Done",
-                FinalStatusId = "DONE"
+                FinalTransitionId = "DONE"
             },
             GitProjectUrl = "https://gitlab.com/test/testproject"
         };
@@ -201,9 +201,9 @@ public class ProjectControllerTests
             Workflow = new ProjectWorkflowCreateDto
             {
                 ReadyToReleaseStatusName = "R",
-                ReadyToReleaseStatusId = "RID",
+                ReadyToReleaseTransitionId = "RID",
                 FinalStatusName = "F",
-                FinalStatusId = "FID"
+                FinalTransitionId = "FID"
             },
             GitProjectUrl = "https://gitlab.com/test/testproject"       
         };
