@@ -49,7 +49,7 @@
         <p class="mt-2">Loading projects...</p>
     </div>
 }
-else if (!filteredProjects.Any())
+else if (!sortedAndFilteredProjects.Any())
 {
     <div class="gitlab-card text-center">
         <h3>No projects found</h3>
@@ -65,15 +65,39 @@ else
         <table class="table table-hover gitlab-table mb-0">
             <thead>
                 <tr>
-                    <th>Name</th>
-                    <th>Jira Project</th>
-                    <th>GitLab Repository</th>
+                    <th>
+                        <button class="btn btn-link p-0 fw-bold text-start" style="color: var(--gitlab-text-primary); text-decoration: none;" @onclick="() => ToggleSort(nameof(ProjectResponseDto.Name))">
+                            Name
+                            @if (sortColumn == nameof(ProjectResponseDto.Name))
+                            {
+                                <i class="bi @(sortAscending ? "bi-arrow-up" : "bi-arrow-down") ms-1"></i>
+                            }
+                        </button>
+                    </th>
+                    <th>
+                        <button class="btn btn-link p-0 fw-bold text-start" style="color: var(--gitlab-text-primary); text-decoration: none;" @onclick="() => ToggleSort(nameof(ProjectResponseDto.JiraProjectId))">
+                            Jira Project
+                            @if (sortColumn == nameof(ProjectResponseDto.JiraProjectId))
+                            {
+                                <i class="bi @(sortAscending ? "bi-arrow-up" : "bi-arrow-down") ms-1"></i>
+                            }
+                        </button>
+                    </th>
+                    <th>
+                        <button class="btn btn-link p-0 fw-bold text-start" style="color: var(--gitlab-text-primary); text-decoration: none;" @onclick="() => ToggleSort(nameof(ProjectResponseDto.GitlabRepositoryId))">
+                            GitLab Repository
+                            @if (sortColumn == nameof(ProjectResponseDto.GitlabRepositoryId))
+                            {
+                                <i class="bi @(sortAscending ? "bi-arrow-up" : "bi-arrow-down") ms-1"></i>
+                            }
+                        </button>
+                    </th>
                     <th>Workflow Status</th>
                     <th class="text-end">Actions</th>
                 </tr>
             </thead>
             <tbody>
-                @foreach (var project in filteredProjects)
+                @foreach (var project in sortedAndFilteredProjects)
                 {
                     <tr>
                         <td>
@@ -222,11 +246,37 @@ else
     private int? jiraProjectFilter;
     private int? gitlabRepoFilter;
 
+    // Sorting fields
+    private string sortColumn = "";
+    private bool sortAscending = true;
+
     private List<ProjectResponseDto> filteredProjects => projects?.Where(p =>
         (string.IsNullOrEmpty(nameFilter) || p.Name.Contains(nameFilter, StringComparison.OrdinalIgnoreCase)) &&
         (!jiraProjectFilter.HasValue || p.JiraProjectId == jiraProjectFilter.Value) &&
         (!gitlabRepoFilter.HasValue || p.GitlabRepositoryId == gitlabRepoFilter.Value)
     ).ToList() ?? new List<ProjectResponseDto>();
+
+    private List<ProjectResponseDto> sortedAndFilteredProjects => ApplySorting(filteredProjects);
+
+    private List<ProjectResponseDto> ApplySorting(List<ProjectResponseDto> projects)
+    {
+        if (string.IsNullOrEmpty(sortColumn) || !projects.Any())
+            return projects;
+
+        return sortColumn switch
+        {
+            nameof(ProjectResponseDto.Name) => sortAscending 
+                ? projects.OrderBy(p => p.Name).ToList() 
+                : projects.OrderByDescending(p => p.Name).ToList(),
+            nameof(ProjectResponseDto.JiraProjectId) => sortAscending 
+                ? projects.OrderBy(p => p.JiraProjectId).ToList() 
+                : projects.OrderByDescending(p => p.JiraProjectId).ToList(),
+            nameof(ProjectResponseDto.GitlabRepositoryId) => sortAscending 
+                ? projects.OrderBy(p => p.GitlabRepositoryId).ToList() 
+                : projects.OrderByDescending(p => p.GitlabRepositoryId).ToList(),
+            _ => projects
+        };
+    }
 
     protected override async Task OnInitializedAsync()
     {
@@ -375,6 +425,20 @@ else
         nameFilter = "";
         jiraProjectFilter = null;
         gitlabRepoFilter = null;
+        StateHasChanged();
+    }
+
+    private void ToggleSort(string column)
+    {
+        if (sortColumn == column)
+        {
+            sortAscending = !sortAscending;
+        }
+        else
+        {
+            sortColumn = column;
+            sortAscending = true;
+        }
         StateHasChanged();
     }
 

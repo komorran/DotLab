@@ -87,7 +87,7 @@
         <p class="mt-2">Loading releases...</p>
     </div>
 }
-else if (!filteredReleases.Any())
+else if (!sortedAndFilteredReleases.Any())
 {
     <div class="gitlab-card text-center">
         <h3>No releases found</h3>
@@ -103,16 +103,48 @@ else
         <table class="table table-hover gitlab-table mb-0">
             <thead>
                 <tr>
-                    <th>Version</th>
-                    <th>Timeline</th>
-                    <th>Current Step</th>
-                    <th>Status</th>
+                    <th>
+                        <button class="btn btn-link p-0 fw-bold text-start" style="color: var(--gitlab-text-primary); text-decoration: none;" @onclick="() => ToggleSort(nameof(ReleaseResponseDto.VersionId))">
+                            Version
+                            @if (sortColumn == nameof(ReleaseResponseDto.VersionId))
+                            {
+                                <i class="bi @(sortAscending ? "bi-arrow-up" : "bi-arrow-down") ms-1"></i>
+                            }
+                        </button>
+                    </th>
+                    <th>
+                        <button class="btn btn-link p-0 fw-bold text-start" style="color: var(--gitlab-text-primary); text-decoration: none;" @onclick="() => ToggleSort(nameof(ReleaseResponseDto.Created))">
+                            Timeline
+                            @if (sortColumn == nameof(ReleaseResponseDto.Created))
+                            {
+                                <i class="bi @(sortAscending ? "bi-arrow-up" : "bi-arrow-down") ms-1"></i>
+                            }
+                        </button>
+                    </th>
+                    <th>
+                        <button class="btn btn-link p-0 fw-bold text-start" style="color: var(--gitlab-text-primary); text-decoration: none;" @onclick="() => ToggleSort(nameof(ReleaseResponseDto.CurrentStep))">
+                            Current Step
+                            @if (sortColumn == nameof(ReleaseResponseDto.CurrentStep))
+                            {
+                                <i class="bi @(sortAscending ? "bi-arrow-up" : "bi-arrow-down") ms-1"></i>
+                            }
+                        </button>
+                    </th>
+                    <th>
+                        <button class="btn btn-link p-0 fw-bold text-start" style="color: var(--gitlab-text-primary); text-decoration: none;" @onclick="() => ToggleSort(nameof(ReleaseResponseDto.Status))">
+                            Status
+                            @if (sortColumn == nameof(ReleaseResponseDto.Status))
+                            {
+                                <i class="bi @(sortAscending ? "bi-arrow-up" : "bi-arrow-down") ms-1"></i>
+                            }
+                        </button>
+                    </th>
                     <th>Tasks</th>
                     <th class="text-end">Actions</th>
                 </tr>
             </thead>
             <tbody>
-                @foreach (var release in filteredReleases.OrderByDescending(r => r.Created))
+                @foreach (var release in sortedAndFilteredReleases)
                 {
                     <tr>
                         <td>
@@ -280,12 +312,41 @@ else
     private string stepFilter = "";
     private string dateFilter = "";
 
+    // Sorting fields
+    private string sortColumn = nameof(ReleaseResponseDto.Created); // Default sort by created date
+    private bool sortAscending = false; // Default newest first
+
     private List<ReleaseResponseDto> filteredReleases => releases?.Where(r =>
         (versionFilter == 0 || r.VersionId == versionFilter) &&
         (string.IsNullOrEmpty(statusFilter) || r.Status.ToString() == statusFilter) &&
         (string.IsNullOrEmpty(stepFilter) || r.CurrentStep.ToString() == stepFilter) &&
         (string.IsNullOrEmpty(dateFilter) || IsInDateRange(r, dateFilter))
     ).ToList() ?? new List<ReleaseResponseDto>();
+
+    private List<ReleaseResponseDto> sortedAndFilteredReleases => ApplySorting(filteredReleases);
+
+    private List<ReleaseResponseDto> ApplySorting(List<ReleaseResponseDto> releases)
+    {
+        if (string.IsNullOrEmpty(sortColumn) || !releases.Any())
+            return releases;
+
+        return sortColumn switch
+        {
+            nameof(ReleaseResponseDto.VersionId) => sortAscending 
+                ? releases.OrderBy(r => r.VersionId).ToList() 
+                : releases.OrderByDescending(r => r.VersionId).ToList(),
+            nameof(ReleaseResponseDto.Created) => sortAscending 
+                ? releases.OrderBy(r => r.Created).ToList() 
+                : releases.OrderByDescending(r => r.Created).ToList(),
+            nameof(ReleaseResponseDto.CurrentStep) => sortAscending 
+                ? releases.OrderBy(r => r.CurrentStep).ToList() 
+                : releases.OrderByDescending(r => r.CurrentStep).ToList(),
+            nameof(ReleaseResponseDto.Status) => sortAscending 
+                ? releases.OrderBy(r => r.Status).ToList() 
+                : releases.OrderByDescending(r => r.Status).ToList(),
+            _ => releases
+        };
+    }
 
     private bool IsInDateRange(ReleaseResponseDto release, string dateRange) => dateRange switch
     {
@@ -436,6 +497,20 @@ else
         statusFilter = "";
         stepFilter = "";
         dateFilter = "";
+        StateHasChanged();
+    }
+
+    private void ToggleSort(string column)
+    {
+        if (sortColumn == column)
+        {
+            sortAscending = !sortAscending;
+        }
+        else
+        {
+            sortColumn = column;
+            sortAscending = true;
+        }
         StateHasChanged();
     }
 

@@ -61,7 +61,7 @@
         <p class="mt-2">Loading versions...</p>
     </div>
 }
-else if (!filteredVersions.Any())
+else if (!sortedAndFilteredVersions.Any())
 {
     <div class="gitlab-card text-center">
         <h3>No versions found</h3>
@@ -77,14 +77,38 @@ else
         <table class="table table-hover gitlab-table mb-0">
             <thead>
                 <tr>
-                    <th>Version Name</th>
-                    <th>Project</th>
-                    <th>Status</th>
+                    <th>
+                        <button class="btn btn-link p-0 fw-bold text-start" style="color: var(--gitlab-text-primary); text-decoration: none;" @onclick="() => ToggleSort(nameof(VersionResponseDto.Name))">
+                            Version Name
+                            @if (sortColumn == nameof(VersionResponseDto.Name))
+                            {
+                                <i class="bi @(sortAscending ? "bi-arrow-up" : "bi-arrow-down") ms-1"></i>
+                            }
+                        </button>
+                    </th>
+                    <th>
+                        <button class="btn btn-link p-0 fw-bold text-start" style="color: var(--gitlab-text-primary); text-decoration: none;" @onclick="() => ToggleSort(nameof(VersionResponseDto.ProjectId))">
+                            Project
+                            @if (sortColumn == nameof(VersionResponseDto.ProjectId))
+                            {
+                                <i class="bi @(sortAscending ? "bi-arrow-up" : "bi-arrow-down") ms-1"></i>
+                            }
+                        </button>
+                    </th>
+                    <th>
+                        <button class="btn btn-link p-0 fw-bold text-start" style="color: var(--gitlab-text-primary); text-decoration: none;" @onclick="() => ToggleSort(nameof(VersionResponseDto.IsReleased))">
+                            Status
+                            @if (sortColumn == nameof(VersionResponseDto.IsReleased))
+                            {
+                                <i class="bi @(sortAscending ? "bi-arrow-up" : "bi-arrow-down") ms-1"></i>
+                            }
+                        </button>
+                    </th>
                     <th class="text-end">Actions</th>
                 </tr>
             </thead>
             <tbody>
-                @foreach (var version in filteredVersions)
+                @foreach (var version in sortedAndFilteredVersions)
                 {
                     <tr>
                         <td>
@@ -207,6 +231,10 @@ else
     private int projectFilter = 0;
     private string statusFilter = "";
 
+    // Sorting fields
+    private string sortColumn = "";
+    private bool sortAscending = true;
+
     private List<VersionResponseDto> filteredVersions => versions?.Where(v =>
         (string.IsNullOrEmpty(nameFilter) || v.Name.Contains(nameFilter, StringComparison.OrdinalIgnoreCase)) &&
         (projectFilter == 0 || v.ProjectId == projectFilter) &&
@@ -214,6 +242,28 @@ else
          (statusFilter == "released" && v.IsReleased) ||
          (statusFilter == "pending" && !v.IsReleased))
     ).ToList() ?? new List<VersionResponseDto>();
+
+    private List<VersionResponseDto> sortedAndFilteredVersions => ApplySorting(filteredVersions);
+
+    private List<VersionResponseDto> ApplySorting(List<VersionResponseDto> versions)
+    {
+        if (string.IsNullOrEmpty(sortColumn) || !versions.Any())
+            return versions;
+
+        return sortColumn switch
+        {
+            nameof(VersionResponseDto.Name) => sortAscending 
+                ? versions.OrderBy(v => v.Name).ToList() 
+                : versions.OrderByDescending(v => v.Name).ToList(),
+            nameof(VersionResponseDto.ProjectId) => sortAscending 
+                ? versions.OrderBy(v => v.ProjectId).ToList() 
+                : versions.OrderByDescending(v => v.ProjectId).ToList(),
+            nameof(VersionResponseDto.IsReleased) => sortAscending 
+                ? versions.OrderBy(v => v.IsReleased).ToList() 
+                : versions.OrderByDescending(v => v.IsReleased).ToList(),
+            _ => versions
+        };
+    }
 
     protected override async Task OnInitializedAsync()
     {
@@ -343,6 +393,20 @@ else
         nameFilter = "";
         projectFilter = 0;
         statusFilter = "";
+        StateHasChanged();
+    }
+
+    private void ToggleSort(string column)
+    {
+        if (sortColumn == column)
+        {
+            sortAscending = !sortAscending;
+        }
+        else
+        {
+            sortColumn = column;
+            sortAscending = true;
+        }
         StateHasChanged();
     }
 
