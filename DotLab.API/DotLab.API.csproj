@@ -24,6 +24,7 @@
       <ProjectReference Include="..\DotLab.Database\DotLab.Database.csproj" />
       <ProjectReference Include="..\DotLab.Gitlab\DotLab.Gitlab.csproj" />
       <ProjectReference Include="..\DotLab.Jira\DotLab.Jira.csproj" />
+      <ProjectReference Include="..\DotLab.Jobs\DotLab.Jobs.csproj" />
       <ProjectReference Include="..\DotLab.Mattermost\DotLab.Mattermost.csproj" />
     </ItemGroup>
 

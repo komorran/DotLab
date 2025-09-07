@@ -31,6 +31,12 @@ namespace DotLab.Database.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
 
+                    b.Property<string>("GitProjectUrl")
+                        .IsRequired()
+                        .HasMaxLength(256)
+                        .HasColumnType("character varying(256)")
+                        .HasColumnName("git_project_url");
+
                     b.Property<int>("GitlabRepositoryId")
                         .HasColumnType("integer")
                         .HasColumnName("gitlab_repository_id");
@@ -72,33 +78,33 @@ namespace DotLab.Database.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
 
-                    b.Property<string>("FinalStatusId")
-                        .IsRequired()
-                        .HasMaxLength(64)
-                        .HasColumnType("character varying(64)")
-                        .HasColumnName("final_status_id");
-
                     b.Property<string>("FinalStatusName")
                         .IsRequired()
                         .HasMaxLength(64)
                         .HasColumnType("character varying(64)")
                         .HasColumnName("final_status_name");
 
-                    b.Property<int>("ProjectId")
-                        .HasColumnType("integer")
-                        .HasColumnName("project_id");
-
-                    b.Property<string>("ReadyToReleaseStatusId")
+                    b.Property<string>("FinalTransitionId")
                         .IsRequired()
                         .HasMaxLength(64)
                         .HasColumnType("character varying(64)")
-                        .HasColumnName("ready_to_release_status_id");
+                        .HasColumnName("final_transition_id");
+
+                    b.Property<int>("ProjectId")
+                        .HasColumnType("integer")
+                        .HasColumnName("project_id");
 
                     b.Property<string>("ReadyToReleaseStatusName")
                         .IsRequired()
                         .HasMaxLength(64)
                         .HasColumnType("character varying(64)")
                         .HasColumnName("ready_to_release_status_name");
+
+                    b.Property<string>("ReadyToReleaseTransitionId")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("ready_to_release_transition_id");
 
                     b.HasKey("Id")
                         .HasName("pk_project_workflow");
@@ -145,6 +151,11 @@ namespace DotLab.Database.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("planned_start");
 
+                    b.Property<string>("ReleaseBranchName")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("release_branch_name");
+
                     b.Property<string>("ReleaseThreadId")
                         .HasMaxLength(64)
                         .HasColumnType("character varying(64)")
@@ -169,6 +180,34 @@ namespace DotLab.Database.Migrations
                     b.ToTable("release", "dotlab");
                 });
 
+            modelBuilder.Entity("DotLab.Database.Models.Releases.ReleaseTask", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Key")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("key");
+
+                    b.Property<Guid>("ReleaseId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("release_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_release_task");
+
+                    b.HasIndex("ReleaseId")
+                        .HasDatabaseName("ix_release_task_release_id");
+
+                    b.ToTable("release_task", "dotlab");
+                });
+
             modelBuilder.Entity("DotLab.Database.Models.Version", b =>
                 {
                     b.Property<int>("Id")
@@ -181,6 +220,10 @@ namespace DotLab.Database.Migrations
                     b.Property<bool>("IsReleased")
                         .HasColumnType("boolean")
                         .HasColumnName("is_released");
+
+                    b.Property<string>("JiraVersionId")
+                        .HasColumnType("text")
+                        .HasColumnName("jira_version_id");
 
                     b.Property<string>("Name")
                         .IsRequired()
@@ -209,7 +252,7 @@ namespace DotLab.Database.Migrations
                         .HasForeignKey("DotLab.Database.Models.ProjectWorkflow", "ProjectId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
-                        .HasConstraintName("fk_project_workflow_projects_project_id");
+                        .HasConstraintName("fk_project_workflow_project_project_id");
 
                     b.Navigation("Project");
                 });
@@ -224,6 +267,18 @@ namespace DotLab.Database.Migrations
                         .HasConstraintName("fk_release_versions_version_id");
 
                     b.Navigation("Version");
+                });
+
+            modelBuilder.Entity("DotLab.Database.Models.Releases.ReleaseTask", b =>
+                {
+                    b.HasOne("DotLab.Database.Models.Releases.Release", "Release")
+                        .WithMany("Tasks")
+                        .HasForeignKey("ReleaseId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired()
+                        .HasConstraintName("fk_release_task_release_release_id");
+
+                    b.Navigation("Release");
                 });
 
             modelBuilder.Entity("DotLab.Database.Models.Version", b =>
@@ -244,6 +299,11 @@ namespace DotLab.Database.Migrations
 
                     b.Navigation("Workflow")
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("DotLab.Database.Models.Releases.Release", b =>
+                {
+                    b.Navigation("Tasks");
                 });
 
             modelBuilder.Entity("DotLab.Database.Models.Version", b =>

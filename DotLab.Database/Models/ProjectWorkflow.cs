@@ -6,11 +6,11 @@ public sealed class ProjectWorkflow
     
     public required string ReadyToReleaseStatusName { get; init; }
 
-    public required string ReadyToReleaseStatusId { get; init; }
+    public required string ReadyToReleaseTransitionId { get; init; }
     
     public required string FinalStatusName { get; init; }
 
-    public required string FinalStatusId { get; init; }
+    public required string FinalTransitionId { get; init; }
 
     public int ProjectId { get; init; }
     public Project Project { get; set; } = null!;

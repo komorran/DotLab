@@ -1,22 +1,22 @@
 using DotLab.Mattermost.Models.Posts;
 using Refit;
 
-namespace DotLab.Mattermost.Clients;
+namespace DotLab.Mattermost.Refit;
 
 public interface IPostsClient
 {
     [Post("/posts")]
-    Task<PostCreateResponse> CreatePostAsync(
+    Task<ApiResponse<PostCreateResponse>> CreatePostAsync(
         [Body] PostCreateRequest postCreateRequest,
         CancellationToken ct = default);
 
     [Get("/posts/{postId}")]
-    Task<PostGetResponse> GetPostAsync(
+    Task<ApiResponse<PostGetResponse>> GetPostAsync(
         [AliasAs("postId")] string postId,
         CancellationToken ct = default);
 
     [Put("/posts/{postId}")]
-    Task<PostUpdateResponse> UpdatePostAsync(
+    Task<ApiResponse<PostUpdateResponse>> UpdatePostAsync(
         [AliasAs("postId")] string postId,
         [Body] PostUpdateRequest postUpdateRequest,
         CancellationToken ct = default);

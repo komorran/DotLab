@@ -1,0 +1,11 @@
+-- ./db/init/10-hangfire.sql
+-- Выполнится один раз при первом старте контейнера с пустым pgdata
+CREATE SCHEMA IF NOT EXISTS hangfire AUTHORIZATION app;
+
+GRANT USAGE, CREATE ON SCHEMA hangfire TO app;
+
+ALTER DEFAULT PRIVILEGES IN SCHEMA hangfire
+GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO app;
+
+ALTER DEFAULT PRIVILEGES IN SCHEMA hangfire
+GRANT USAGE, SELECT, UPDATE ON SEQUENCES TO app;

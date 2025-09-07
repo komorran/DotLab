@@ -3,6 +3,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using AutoMapper;
 using DotLab.API.Controllers;
+using DotLab.API.Mappers;
 using DotLab.API.Models.Projects;
 using DotLab.Database;
 using DotLab.Database.Models;
@@ -50,13 +51,14 @@ public class ProjectControllerTests
             JiraProjectId = 123,
             JiraComponentName = "DL-Component",
             GitlabRepositoryId = 456,
+            GitProjectUrl = "https://gitlab.com/dotlab/dotlab",
             NotificationsChannelId = "channel-1",
             Workflow = new ProjectWorkflow
             {
                 ReadyToReleaseStatusName = "Ready",
-                ReadyToReleaseStatusId = "RDY",
+                ReadyToReleaseTransitionId = "RDY",
                 FinalStatusName = "Done",
-                FinalStatusId = "DONE"
+                FinalTransitionId = "DONE"
             }
         };
     }
@@ -94,7 +96,7 @@ public class ProjectControllerTests
         Assert.AreEqual("DotLab", dto.Name);
         Assert.IsNotNull(dto.Workflow);
         Assert.AreEqual("Ready", dto.Workflow.ReadyToReleaseStatusName);
-        Assert.AreEqual("DONE", dto.Workflow.FinalStatusId);
+        Assert.AreEqual("DONE", dto.Workflow.FinalTransitionId);
     }
 
     [TestMethod]
@@ -116,10 +118,11 @@ public class ProjectControllerTests
             Workflow = new ProjectWorkflowCreateDto
             {
                 ReadyToReleaseStatusName = "R",
-                ReadyToReleaseStatusId = "R",
+                ReadyToReleaseTransitionId = "R",
                 FinalStatusName = "F",
-                FinalStatusId = "F"
-            }
+                FinalTransitionId = "F"
+            },
+            GitProjectUrl = "https://gitlab.com/test/testproject"
         };
 
         var result = await controller.CreateProject(dto, CancellationToken.None);
@@ -148,10 +151,11 @@ public class ProjectControllerTests
             Workflow = new ProjectWorkflowCreateDto
             {
                 ReadyToReleaseStatusName = "Ready",
-                ReadyToReleaseStatusId = "RDY",
+                ReadyToReleaseTransitionId = "RDY",
                 FinalStatusName = "Done",
-                FinalStatusId = "DONE"
-            }
+                FinalTransitionId = "DONE"
+            },
+            GitProjectUrl = "https://gitlab.com/test/testproject"
         };
 
         var action = await controller.CreateProject(dto, CancellationToken.None);
@@ -171,7 +175,7 @@ public class ProjectControllerTests
         var id = (int)created.RouteValues!["id"]!;
         var fromDb = await ctx.Projects.Include(p => p.Workflow).SingleAsync(p => p.Id == id);
         Assert.AreEqual("NewProject", fromDb.Name);
-        Assert.AreEqual("RDY", fromDb.Workflow.ReadyToReleaseStatusId);
+        Assert.AreEqual("RDY", fromDb.Workflow.ReadyToReleaseTransitionId);
     }
 
 
@@ -197,10 +201,11 @@ public class ProjectControllerTests
             Workflow = new ProjectWorkflowCreateDto
             {
                 ReadyToReleaseStatusName = "R",
-                ReadyToReleaseStatusId = "RID",
+                ReadyToReleaseTransitionId = "RID",
                 FinalStatusName = "F",
-                FinalStatusId = "FID"
-            }
+                FinalTransitionId = "FID"
+            },
+            GitProjectUrl = "https://gitlab.com/test/testproject"       
         };
 
         var action = await controller.CreateProject(dto, CancellationToken.None);

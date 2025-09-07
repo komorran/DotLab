@@ -1,36 +1,36 @@
 using DotLab.Gitlab.Models.Jobs;
 using Refit;
 
-namespace DotLab.Gitlab.Clients;
+namespace DotLab.Gitlab.Refit;
 
 public interface IJobsClient
 {
     [Get("/projects/{projectId}/pipelines/{pipelineId}/jobs")]
-    public Task<List<JobResponse>> ListPipelineJobsAsync(
+    public Task<ApiResponse<List<JobResponse>>> ListPipelineJobsAsync(
         long projectId, 
         long pipelineId,
         CancellationToken ct = default);
 
     [Get("/projects/{projectId}/jobs/{jobId}")]
-    public Task<JobResponse> GetJobAsync(
+    public Task<ApiResponse<JobResponse>> GetJobAsync(
         long projectId, 
         long jobId,
         CancellationToken ct = default);
 
     [Post("/projects/{projectId}/jobs/{jobId}/retry")]
-    public Task<JobResponse> RetryJobAsync(
+    public Task<ApiResponse<JobResponse>> RetryJobAsync(
         long projectId, 
         long jobId,
         CancellationToken ct = default);
 
     [Post("/projects/{projectId}/jobs/{jobId}/cancel")]
-    public Task<JobResponse> CancelJobAsync(
+    public Task<ApiResponse<JobResponse>> CancelJobAsync(
         long projectId, 
         long jobId,
         CancellationToken ct = default);
 
     [Post("/projects/{projectId}/jobs/{jobId}/play")]
-    public Task<JobResponse> RunJobAsync(
+    public Task<ApiResponse<JobResponse>> RunJobAsync(
         long projectId,
         long jobId,
         CancellationToken ct = default);
