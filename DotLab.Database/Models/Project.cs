@@ -12,6 +12,8 @@ public sealed class Project
 
     public int GitlabRepositoryId { get; init; }
 
+    public required string GitProjectUrl { get; init; }
+
     public required string NotificationsChannelId { get; init; }
 
     public ICollection<Version> Versions { get; set; } = new List<Version>();

@@ -1,17 +1,17 @@
 using DotLab.Jira.Models.Issues;
 using Refit;
 
-namespace DotLab.Jira.Clients;
+namespace DotLab.Jira.Refit;
 
 public interface IIssuesClient
 {
     [Get("/issue/{issueKey}")]
-    public Task<IssueResponse> GetIssueAsync(
+    public Task<ApiResponse<IssueResponse>> GetIssueAsync(
         string issueKey,
         CancellationToken ct = default);
 
     [Get("/issue/{issueKey}/transitions?expand=transitions.fields")]
-    Task<TransitionResponse> GetTransitionsAsync(
+    Task<ApiResponse<TransitionResponse>> GetTransitionsAsync(
         string issueKey,
         CancellationToken ct = default);
 
@@ -19,5 +19,16 @@ public interface IIssuesClient
     Task<ApiResponse<string>> DoTransitionAsync(
         string issueKey,
         [Body] TransitionRequest transitionRequest,
+        CancellationToken ct = default);
+
+    [Get("/search")]
+    Task<ApiResponse<IssueSearchResponse>> SearchAsync(
+        [AliasAs("jql")] string jql, 
+        CancellationToken ct = default);
+    
+    [Put("/issue/{issueKey}")]
+    Task<ApiResponse<IssueResponse>> EditIssueAsync(
+        string issueKey,
+        [Body] IssueEditRequest issueEditRequest,
         CancellationToken ct = default);
 }

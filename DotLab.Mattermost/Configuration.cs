@@ -1,7 +1,9 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using DotLab.Mattermost.Abstractions;
 using DotLab.Mattermost.Clients;
 using DotLab.Mattermost.Models;
+using DotLab.Mattermost.Refit;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using Polly;
@@ -43,7 +45,9 @@ public static class Configuration
         services.AddTransient<MattermostAuthHandler>();
 
         services
-            .AddMattermostRefitClient<IPostsClient>(refitSettings);
+            .AddMattermostRefitClient<IPostsClient>(refitSettings)
+            .AddScoped<MattermostPostsClient>()
+            .AddScoped<IMattermostPostsClient>(provider => provider.GetRequiredService<MattermostPostsClient>());
 
         return services;
     }
