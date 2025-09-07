@@ -57,17 +57,17 @@ public class MergeReleaseBranchJob(
         dbContext.Releases.Update(release);
         await dbContext.SaveChangesAsync();
         
-        //var response = await mergeRequestsClient.Merge(
-        //    release.Version.Project.GitlabRepositoryId,
-        //    release.MergeRequestId.Value);
+        var response = await mergeRequestsClient.Merge(
+            release.Version.Project.GitlabRepositoryId,
+            release.MergeRequestId.Value);
 
-        //if (response.State != "merged")
-        //{
-        //    logger.LogError("Merge request {MergeRequestId} failed.", release.MergeRequestId);
+        if (response.State != "merged")
+        {
+            logger.LogError("Merge request {MergeRequestId} failed.", release.MergeRequestId);
 
-        //    await SendMergeFailedNotification(release);
-        //    throw new InvalidOperationException($"Merge request {release.MergeRequestId} failed.");
-        //}
+            await SendMergeFailedNotification(release);
+            throw new InvalidOperationException($"Merge request {release.MergeRequestId} failed.");
+        }
         
         logger.LogInformation("MR '{Id}' has been merged.", release.MergeRequestId);
         await SendMergeSuccessNotification(release);

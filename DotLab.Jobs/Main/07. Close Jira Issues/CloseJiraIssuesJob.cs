@@ -90,7 +90,7 @@ public class CloseJiraIssuesJob(
         {
             Transition = new TransitionId
             {
-                Id = release.Version.Project.Workflow.FinalStatusId
+                Id = release.Version.Project.Workflow.FinalTransitionId
             }
         };
             

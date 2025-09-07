@@ -78,33 +78,33 @@ namespace DotLab.Database.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
 
-                    b.Property<string>("FinalStatusId")
-                        .IsRequired()
-                        .HasMaxLength(64)
-                        .HasColumnType("character varying(64)")
-                        .HasColumnName("final_status_id");
-
                     b.Property<string>("FinalStatusName")
                         .IsRequired()
                         .HasMaxLength(64)
                         .HasColumnType("character varying(64)")
                         .HasColumnName("final_status_name");
 
-                    b.Property<int>("ProjectId")
-                        .HasColumnType("integer")
-                        .HasColumnName("project_id");
-
-                    b.Property<string>("ReadyToReleaseStatusId")
+                    b.Property<string>("FinalTransitionId")
                         .IsRequired()
                         .HasMaxLength(64)
                         .HasColumnType("character varying(64)")
-                        .HasColumnName("ready_to_release_status_id");
+                        .HasColumnName("final_transition_id");
+
+                    b.Property<int>("ProjectId")
+                        .HasColumnType("integer")
+                        .HasColumnName("project_id");
 
                     b.Property<string>("ReadyToReleaseStatusName")
                         .IsRequired()
                         .HasMaxLength(64)
                         .HasColumnType("character varying(64)")
                         .HasColumnName("ready_to_release_status_name");
+
+                    b.Property<string>("ReadyToReleaseTransitionId")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("ready_to_release_transition_id");
 
                     b.HasKey("Id")
                         .HasName("pk_project_workflow");

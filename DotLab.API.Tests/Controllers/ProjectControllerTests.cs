@@ -56,9 +56,9 @@ public class ProjectControllerTests
             Workflow = new ProjectWorkflow
             {
                 ReadyToReleaseStatusName = "Ready",
-                ReadyToReleaseStatusId = "RDY",
+                ReadyToReleaseTransitionId = "RDY",
                 FinalStatusName = "Done",
-                FinalStatusId = "DONE"
+                FinalTransitionId = "DONE"
             }
         };
     }
@@ -175,7 +175,7 @@ public class ProjectControllerTests
         var id = (int)created.RouteValues!["id"]!;
         var fromDb = await ctx.Projects.Include(p => p.Workflow).SingleAsync(p => p.Id == id);
         Assert.AreEqual("NewProject", fromDb.Name);
-        Assert.AreEqual("RDY", fromDb.Workflow.ReadyToReleaseStatusId);
+        Assert.AreEqual("RDY", fromDb.Workflow.ReadyToReleaseTransitionId);
     }
 
 

@@ -113,13 +113,13 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
             e.Property(x => x.ReadyToReleaseStatusName)
                 .HasMaxLength(64)
                 .IsRequired();
-            e.Property(x => x.ReadyToReleaseStatusId)
+            e.Property(x => x.ReadyToReleaseTransitionId)
                 .HasMaxLength(64)
                 .IsRequired();
             e.Property(x => x.FinalStatusName)
                 .HasMaxLength(64)
                 .IsRequired();
-            e.Property(x => x.FinalStatusId)
+            e.Property(x => x.FinalTransitionId)
                 .HasMaxLength(64)
                 .IsRequired();
             e.Property(x => x.ProjectId).IsRequired();
