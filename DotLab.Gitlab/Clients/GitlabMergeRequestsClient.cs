@@ -31,7 +31,7 @@ public sealed class GitlabMergeRequestsClient(IMergeRequestsClient api)
         return resp.Content!;
     }
 
-    public async Task<MergeRequestResponse> CreateMergeRequestAsync(
+    public async Task<MergeRequestCreateResponse> CreateMergeRequestAsync(
         long projectId,
         MergeRequestCreateRequest request,
         CancellationToken ct = default)
@@ -127,6 +127,32 @@ public sealed class GitlabMergeRequestsClient(IMergeRequestsClient api)
         }
 
         EnsureSuccessOrThrow(resp, $"APPROVE MR {mergeRequestId} in project {projectId}");
+        return resp.Content!;
+    }
+
+    public async Task<List<MergeRequestPipelineResponse>> GetMergeRequestPipelinesAsync(
+        long projectId,
+        long mergeRequestId,
+        CancellationToken ct = default)
+    {
+        var resp = await api.GetMergeRequestPipelinesAsync(projectId, mergeRequestId, ct);
+
+        if (resp.StatusCode == HttpStatusCode.BadRequest)
+        {
+            throw new HttpBadRequestException($"Invalid request. {ErrorText(resp)}");
+        }
+
+        if (resp.StatusCode == HttpStatusCode.Forbidden)
+        {
+            throw new HttpForbiddenException($"Forbidden to get pipelines. {ErrorText(resp)}");
+        }
+
+        if (resp.StatusCode == HttpStatusCode.NotFound)
+        {
+            throw new HttpNotFoundException($"Resource for search not found. {ErrorText(resp)}");
+        }
+
+        EnsureSuccessOrThrow(resp, $"GET MR PIPELINES for MR {mergeRequestId} in project {projectId}");
         return resp.Content!;
     }
 }

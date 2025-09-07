@@ -12,7 +12,7 @@ public interface IMergeRequestsClient
         CancellationToken ct = default);
 
     [Post("/projects/{projectId}/merge_requests")]
-    public Task<ApiResponse<MergeRequestResponse>> CreateMergeRequestAsync(
+    public Task<ApiResponse<MergeRequestCreateResponse>> CreateMergeRequestAsync(
         long projectId,
         MergeRequestCreateRequest mergeRequestCreateRequest,
         CancellationToken ct = default);
@@ -27,6 +27,12 @@ public interface IMergeRequestsClient
     [Post("/projects/{projectId}/merge_requests/{mergeRequestId}/approve")]
     public Task<ApiResponse<MergeRequestResponse>> ApproveMergeRequestAsync(
         long projectId, 
+        long mergeRequestId,
+        CancellationToken ct = default);
+
+    [Get("/projects/{projectId}/merge_requests/{mergeRequestId}/pipelines")]
+    public Task<ApiResponse<List<MergeRequestPipelineResponse>>> GetMergeRequestPipelinesAsync(
+        long projectId,
         long mergeRequestId,
         CancellationToken ct = default);
 }

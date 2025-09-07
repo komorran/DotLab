@@ -12,7 +12,7 @@ public enum ReleaseSteps
     
     CreatingMergeRequest,
     
-    PassingTests,
+    WaitingMergeRequestPipeline,
     
     Done
 }
