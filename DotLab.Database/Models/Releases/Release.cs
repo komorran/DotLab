@@ -16,7 +16,7 @@ public sealed class Release
 
     public DateTimeOffset Deadline { get; init; }
 
-    public DateTimeOffset? End { get; init; }
+    public DateTimeOffset? End { get; set; }
 
     public ReleaseSteps CurrentStep { get; set; }
 

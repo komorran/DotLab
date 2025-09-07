@@ -66,6 +66,16 @@ public class CloseJiraVersionJob(
         await jiraVersionsClient.UpdateAsync(
             long.Parse(release.Version.JiraVersionId), 
             request);
+
+        release.Version.IsReleased = true;
+        dbContext.Versions.Update(release.Version);
+        
+        release.End = DateTimeOffset.UtcNow;
+        release.CurrentStep = ReleaseSteps.Done;
+        release.Status = ReleaseStatus.Success;
+        dbContext.Releases.Update(release);
+        
+        await dbContext.SaveChangesAsync();
         
         var post = new PostCreateRequest
         {

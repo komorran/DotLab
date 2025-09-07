@@ -15,7 +15,7 @@ public sealed class Version
 
     public required Project Project { get; set; }
 
-    public bool IsReleased { get; init; }
+    public bool IsReleased { get; set; }
 
     public ICollection<Release> Releases { get; set; } = new List<Release>();
 }
