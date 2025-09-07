@@ -164,11 +164,11 @@ else
                         </td>
                         <td>
                             <div class="small">
-                                <div><strong>Start:</strong> @release.PlannedStart.ToString("MMM dd, yyyy")</div>
-                                <div><strong>Deadline:</strong> @release.Deadline.ToString("MMM dd, yyyy")</div>
+                                <div><strong>Start:</strong> <span class="local-datetime" data-utc="@release.PlannedStart.ToString("o")">@release.PlannedStart.ToString("MMM dd, yyyy HH:mm")</span></div>
+                                <div><strong>Deadline:</strong> <span class="local-datetime" data-utc="@release.Deadline.ToString("o")">@release.Deadline.ToString("MMM dd, yyyy HH:mm")</span></div>
                                 @if (release.End.HasValue)
                                 {
-                                    <div><strong>Ended:</strong> @release.End.Value.ToString("MMM dd, yyyy")</div>
+                                    <div><strong>Ended:</strong> <span class="local-datetime" data-utc="@release.End.Value.ToString("o")">@release.End.Value.ToString("MMM dd, yyyy HH:mm")</span></div>
                                 }
                             </div>
                         </td>
@@ -370,11 +370,42 @@ else
         await Task.WhenAll(LoadReleases(), LoadVersions());
     }
 
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            await ConvertToLocalTimezone();
+        }
+        else if (releases != null) // Also convert after data updates
+        {
+            await ConvertToLocalTimezone();
+        }
+    }
+
+    private async Task ConvertToLocalTimezone()
+    {
+        try
+        {
+            await JSRuntime.InvokeVoidAsync("convertToLocalTimezone");
+        }
+        catch (JSException)
+        {
+            // JavaScript not available during prerendering, ignore
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Failed to convert to local timezone: {ex.Message}");
+        }
+    }
+
     private async Task LoadReleases()
     {
         try
         {
             releases = await Http.GetFromJsonAsync<List<ReleaseResponseDto>>("releases");
+            StateHasChanged(); // Ensure UI updates
+            await Task.Delay(100); // Small delay to ensure DOM is updated
+            await ConvertToLocalTimezone(); // Convert after data loads
         }
         catch (Exception ex)
         {
