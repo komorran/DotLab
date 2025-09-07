@@ -92,6 +92,8 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
             e.Property(x => x.Name)
                 .HasMaxLength(64)
                 .IsRequired();
+            e.Property(x => x.Name)
+                .HasMaxLength(64);
             e.Property(x => x.ProjectId).IsRequired();
             
             e.HasOne(x => x.Project)

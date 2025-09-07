@@ -25,4 +25,10 @@ public interface IIssuesClient
     Task<ApiResponse<IssueSearchResponse>> SearchAsync(
         [AliasAs("jql")] string jql, 
         CancellationToken ct = default);
+    
+    [Put("/issue/{issueKey}")]
+    Task<ApiResponse<IssueResponse>> EditIssueAsync(
+        string issueKey,
+        [Body] IssueEditRequest issueEditRequest,
+        CancellationToken ct = default);
 }

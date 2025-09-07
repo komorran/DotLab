@@ -95,4 +95,27 @@ public sealed class JiraIssuesClient(IIssuesClient api) : IntegrationService
         EnsureSuccessOrThrow(resp, $"SEARCH issues");
         return resp.Content!;
     }
+
+    public async Task<IssueResponse> EditIssueAsync(string issueKey, IssueEditRequest issueEditRequest, CancellationToken ct = default)
+    {
+        var resp = await api.EditIssueAsync(issueKey, issueEditRequest, ct);
+        
+        if (resp.StatusCode == HttpStatusCode.BadRequest)
+        {
+            throw new HttpBadRequestException($"Invalid edit request. {ErrorText(resp)}");
+        }
+
+        if (resp.StatusCode == HttpStatusCode.Forbidden)
+        {
+            throw new HttpForbiddenException($"Forbidden to edit issues. {ErrorText(resp)}");
+        }
+
+        if (resp.StatusCode == HttpStatusCode.NotFound)
+        {
+            throw new HttpNotFoundException($"Issue {issueKey} not found. {ErrorText(resp)}");
+        }
+
+        EnsureSuccessOrThrow(resp, $"EDIT issue");
+        return resp.Content!;
+    }
 }

@@ -221,6 +221,10 @@ namespace DotLab.Database.Migrations
                         .HasColumnType("boolean")
                         .HasColumnName("is_released");
 
+                    b.Property<string>("JiraVersionId")
+                        .HasColumnType("text")
+                        .HasColumnName("jira_version_id");
+
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(64)

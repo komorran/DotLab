@@ -16,9 +16,6 @@ public sealed record VersionResponse
     [JsonPropertyName("name")]
     public required string Name { get; init; }
 
-    [JsonPropertyName("project")]
-    public required string Project { get; init; }
-
     [JsonPropertyName("projectId")]
     public long ProjectId { get; init; }
 

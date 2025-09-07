@@ -26,7 +26,7 @@ public sealed class JiraVersionsClient(IVersionsClient api) : IntegrationService
         return resp.Content!;
     }
 
-    public async Task<IReadOnlyList<VersionResponse>> ListAsync(string projectIdOrKey, CancellationToken ct = default)
+    public async Task<IReadOnlyList<VersionResponse>> GetVersionsAsync(string projectIdOrKey, CancellationToken ct = default)
     {
         var resp = await api.GetVersionsAsync(projectIdOrKey, ct);
 
