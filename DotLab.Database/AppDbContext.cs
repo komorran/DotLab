@@ -52,6 +52,7 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
             
             e.HasOne(x => x.NotificationsState)
                 .WithOne(x => x.Release)
+                .HasForeignKey<ReleaseNotificationsState>(x => x.ReleaseId)
                 .OnDelete(DeleteBehavior.Cascade)
                 .IsRequired();
         });
@@ -164,12 +165,6 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
             e.Property(x => x.Id)
                 .ValueGeneratedOnAdd();
             e.Property(x => x.ReleaseId).IsRequired();
-            
-            e.HasOne(x => x.Release)
-                .WithOne(x => x.NotificationsState)
-                .HasForeignKey<ReleaseNotificationsState>(x => x.ReleaseId)
-                .OnDelete(DeleteBehavior.NoAction)
-                .IsRequired();
         });
     }
     

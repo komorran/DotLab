@@ -305,7 +305,7 @@ namespace DotLab.Database.Migrations
                     b.HasOne("DotLab.Database.Models.Releases.Release", "Release")
                         .WithOne("NotificationsState")
                         .HasForeignKey("DotLab.Database.Models.Releases.ReleaseNotificationsState", "ReleaseId")
-                        .OnDelete(DeleteBehavior.NoAction)
+                        .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_release_notifications_state_releases_release_id");
 

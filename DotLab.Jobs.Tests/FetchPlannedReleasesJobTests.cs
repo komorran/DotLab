@@ -84,8 +84,7 @@ public class FetchPlannedReleasesJobTests
         // Arrange
         var project = CreateTestProject();
         var version = CreateTestVersion(project);
-        var notificationsState = CreateTestNotificationsState();
-        var release = CreateTestRelease(version, notificationsState, ReleaseStatus.Planned);
+        var release = CreateTestRelease(version, ReleaseStatus.Planned);
 
         await SeedDatabase(project, version, release);
 
@@ -134,13 +133,11 @@ public class FetchPlannedReleasesJobTests
         // Arrange
         var project1 = CreateTestProject("Project1", "channel-1");
         var version1 = CreateTestVersion(project1, "v1.0.0");
-        var notificationsState1 = CreateTestNotificationsState();
-        var release1 = CreateTestRelease(version1, notificationsState1, ReleaseStatus.Planned);
+        var release1 = CreateTestRelease(version1, ReleaseStatus.Planned);
 
         var project2 = CreateTestProject("Project2", "channel-2");
         var version2 = CreateTestVersion(project2, "v2.0.0");
-        var notificationsState2 = CreateTestNotificationsState();
-        var release2 = CreateTestRelease(version2, notificationsState2, ReleaseStatus.Planned);
+        var release2 = CreateTestRelease(version2, ReleaseStatus.Planned);
 
         await SeedDatabase(project1, version1, release1, project2, version2, release2);
 
@@ -195,9 +192,8 @@ public class FetchPlannedReleasesJobTests
         // Arrange
         var project = CreateTestProject();
         var version = CreateTestVersion(project);
-        var notificationsState = CreateTestNotificationsState();
-        var plannedRelease = CreateTestRelease(version, notificationsState, ReleaseStatus.Planned);
-        var inProgressRelease = CreateTestRelease(version, notificationsState, ReleaseStatus.InProgress);
+        var plannedRelease = CreateTestRelease(version, ReleaseStatus.Planned);
+        var inProgressRelease = CreateTestRelease(version, ReleaseStatus.InProgress);
 
         await SeedDatabase(project, version, plannedRelease, inProgressRelease);
 
@@ -236,8 +232,7 @@ public class FetchPlannedReleasesJobTests
         // Arrange
         var project = CreateTestProject();
         var version = CreateTestVersion(project);
-        var notificationsState = CreateTestNotificationsState();
-        var release = CreateTestRelease(version, notificationsState, ReleaseStatus.Planned);
+        var release = CreateTestRelease(version, ReleaseStatus.Planned);
 
         await SeedDatabase(project, version, release);
 
@@ -262,8 +257,7 @@ public class FetchPlannedReleasesJobTests
         // Arrange
         var project = CreateTestProject();
         var version = CreateTestVersion(project);
-        var notificationsState = CreateTestNotificationsState();
-        var release = CreateTestRelease(version, notificationsState, ReleaseStatus.Planned);
+        var release = CreateTestRelease(version, ReleaseStatus.Planned);
 
         await SeedDatabase(project, version, release);
 
@@ -295,8 +289,7 @@ public class FetchPlannedReleasesJobTests
         // Arrange
         var project = CreateTestProject();
         var version = CreateTestVersion(project);
-        var notificationsState = CreateTestNotificationsState();
-        var release = CreateTestRelease(version, notificationsState, ReleaseStatus.Planned);
+        var release = CreateTestRelease(version, ReleaseStatus.Planned);
 
         await SeedDatabase(project, version, release);
 
@@ -334,13 +327,11 @@ public class FetchPlannedReleasesJobTests
         // Arrange
         var project1 = CreateTestProject("Project1", "channel-1");
         var version1 = CreateTestVersion(project1, "v1.0.0");
-        var notificationsState1 = CreateTestNotificationsState();
-        var release1 = CreateTestRelease(version1, notificationsState1, ReleaseStatus.Planned);
+        var release1 = CreateTestRelease(version1, ReleaseStatus.Planned);
 
         var project2 = CreateTestProject("Project2", "channel-2");
         var version2 = CreateTestVersion(project2, "v2.0.0");
-        var notificationsState2 = CreateTestNotificationsState();
-        var release2 = CreateTestRelease(version2, notificationsState2, ReleaseStatus.Planned);
+        var release2 = CreateTestRelease(version2, ReleaseStatus.Planned);
 
         await SeedDatabase(project1, version1, release1, project2, version2, release2);
 
@@ -402,15 +393,8 @@ public class FetchPlannedReleasesJobTests
         };
     }
 
-    private static ReleaseNotificationsState CreateTestNotificationsState()
-    {
-        return new ReleaseNotificationsState
-        {
-            Id = Random.Shared.Next(1, int.MaxValue)
-        };
-    }
 
-    private static Release CreateTestRelease(Version version, ReleaseNotificationsState notificationsState, ReleaseStatus status)
+    private static Release CreateTestRelease(Version version, ReleaseStatus status)
     {
         return new Release
         {
@@ -422,7 +406,7 @@ public class FetchPlannedReleasesJobTests
             Deadline = DateTimeOffset.UtcNow.AddDays(7),
             CurrentStep = ReleaseSteps.Init,
             Status = status,
-            NotificationsState = notificationsState
+            NotificationsState = null!
         };
     }
 
