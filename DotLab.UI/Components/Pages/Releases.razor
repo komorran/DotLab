@@ -221,14 +221,14 @@ else
     private bool sortAscending = false;
 
     private List<VersionResponseDto> filteredVersions => projectFilter == 0 
-        ? (versions ?? new List<VersionResponseDto>())
-        : versions?.Where(v => v.ProjectId == projectFilter).ToList() ?? new List<VersionResponseDto>();
+        ? (versions ?? new List<VersionResponseDto>()).OrderByDescending(v => v.Name).ToList()
+        : versions?.Where(v => v.ProjectId == projectFilter).OrderByDescending(v => v.Name).ToList() ?? new List<VersionResponseDto>();
 
     private List<VersionResponseDto>? availableVersionsForForm => editingRelease != null
-        ? versions?.Where(v => !v.IsReleased).ToList() ?? new List<VersionResponseDto>()
+        ? versions?.Where(v => !v.IsReleased).OrderByDescending(v => v.Name).ToList() ?? new List<VersionResponseDto>()
         : releaseForm.ProjectId == 0 
             ? new List<VersionResponseDto>()
-            : versions?.Where(v => v.ProjectId == releaseForm.ProjectId && !v.IsReleased).ToList() ?? new List<VersionResponseDto>();
+            : versions?.Where(v => v.ProjectId == releaseForm.ProjectId && !v.IsReleased).OrderByDescending(v => v.Name).ToList() ?? new List<VersionResponseDto>();
 
     private List<ReleaseResponseDto> filteredReleases => releases?.Where(r =>
         (projectFilter == 0 || filteredVersions.Any(v => v.Id == r.VersionId)) &&

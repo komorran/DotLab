@@ -117,8 +117,8 @@ else
     private string statusFilter = "";
 
     // Sorting fields
-    private string sortColumn = "";
-    private bool sortAscending = true;
+    private string sortColumn = nameof(VersionResponseDto.Name);
+    private bool sortAscending = false; // Default to newest first
 
     private List<VersionResponseDto> filteredVersions => versions?.Where(v =>
         (string.IsNullOrEmpty(nameFilter) || v.Name.Contains(nameFilter, StringComparison.OrdinalIgnoreCase)) &&
