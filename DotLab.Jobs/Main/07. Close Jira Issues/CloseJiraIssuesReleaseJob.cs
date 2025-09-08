@@ -21,7 +21,7 @@ public class CloseJiraIssuesReleaseJob(
     private readonly ILogger<CloseJiraIssuesReleaseJob> _logger = logger;
 
     protected override ReleaseSteps CurrentStep => ReleaseSteps.ClosingJiraIssues;
-    public override ReleaseSteps PreviousStep => ReleaseSteps.MergingReleaseBranch;
+    protected override ReleaseSteps PreviousStep => ReleaseSteps.MergingReleaseBranch;
 
     [DisableConcurrentExecution(timeoutInSeconds: 10)]
     [AutomaticRetry(Attempts = 3, OnAttemptsExceeded = AttemptsExceededAction.Fail, DelaysInSeconds = [30])]

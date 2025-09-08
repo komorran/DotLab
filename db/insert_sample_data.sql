@@ -31,3 +31,14 @@ FROM dotlab.version v
 WHERE v.project_id = 10 
 ORDER BY v.id DESC 
 LIMIT 1;
+
+-- Insert ReleaseNotificationsState for the newly created release
+INSERT INTO dotlab.release_notifications_state (release_id, deadline_notification_sent)
+SELECT 
+    r.id,
+    false
+FROM dotlab.release r 
+JOIN dotlab.version v ON r.version_id = v.id
+WHERE v.project_id = 10 
+ORDER BY r.created DESC 
+LIMIT 1;

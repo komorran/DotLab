@@ -23,7 +23,7 @@ public class CreateReleaseBranchReleaseJob(
     private readonly ILogger<CreateReleaseBranchReleaseJob> _logger = logger;
     
     protected override ReleaseSteps CurrentStep => ReleaseSteps.CreatingBranch;
-    public override ReleaseSteps PreviousStep => ReleaseSteps.ApplyingVersionToTask;
+    protected override ReleaseSteps PreviousStep => ReleaseSteps.ApplyingVersionToTask;
 
     [DisableConcurrentExecution(timeoutInSeconds: 10)]
     [AutomaticRetry(Attempts = 3, OnAttemptsExceeded = AttemptsExceededAction.Fail, DelaysInSeconds = [30])]

@@ -19,7 +19,7 @@ public class CloseJiraVersionReleaseJob(
     private readonly ILogger<CloseJiraVersionReleaseJob> _logger = logger;
 
     protected override ReleaseSteps CurrentStep => ReleaseSteps.ClosingJiraVersion;
-    public override ReleaseSteps PreviousStep => ReleaseSteps.ClosingJiraIssues;
+    protected override ReleaseSteps PreviousStep => ReleaseSteps.ClosingJiraIssues;
 
     [DisableConcurrentExecution(timeoutInSeconds: 10)]
     [AutomaticRetry(Attempts = 3, OnAttemptsExceeded = AttemptsExceededAction.Fail, DelaysInSeconds = [30])]

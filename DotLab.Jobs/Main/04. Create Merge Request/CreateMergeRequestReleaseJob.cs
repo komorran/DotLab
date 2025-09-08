@@ -20,7 +20,7 @@ public class CreateMergeRequestReleaseJob(
     private readonly ILogger<CreateMergeRequestReleaseJob> _logger = logger;
     
     protected override ReleaseSteps CurrentStep => ReleaseSteps.CreatingMergeRequest;
-    public override ReleaseSteps PreviousStep => ReleaseSteps.CreatingBranch;
+    protected override ReleaseSteps PreviousStep => ReleaseSteps.CreatingBranch;
 
     [DisableConcurrentExecution(timeoutInSeconds: 10)]
     [AutomaticRetry(Attempts = 3, OnAttemptsExceeded = AttemptsExceededAction.Fail, DelaysInSeconds = [30])]

@@ -180,6 +180,37 @@ namespace DotLab.Database.Migrations
                     b.ToTable("release", "dotlab");
                 });
 
+            modelBuilder.Entity("DotLab.Database.Models.Releases.ReleaseNotificationsState", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<bool>("DeadlineComingNotificationSent")
+                        .HasColumnType("boolean")
+                        .HasColumnName("deadline_coming_notification_sent");
+
+                    b.Property<bool>("DeadlineReachedNotificationSent")
+                        .HasColumnType("boolean")
+                        .HasColumnName("deadline_reached_notification_sent");
+
+                    b.Property<Guid>("ReleaseId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("release_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_release_notifications_state");
+
+                    b.HasIndex("ReleaseId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_release_notifications_state_release_id");
+
+                    b.ToTable("release_notifications_state", "dotlab");
+                });
+
             modelBuilder.Entity("DotLab.Database.Models.Releases.ReleaseTask", b =>
                 {
                     b.Property<int>("Id")
@@ -250,7 +281,7 @@ namespace DotLab.Database.Migrations
                     b.HasOne("DotLab.Database.Models.Project", "Project")
                         .WithOne("Workflow")
                         .HasForeignKey("DotLab.Database.Models.ProjectWorkflow", "ProjectId")
-                        .OnDelete(DeleteBehavior.Cascade)
+                        .OnDelete(DeleteBehavior.NoAction)
                         .IsRequired()
                         .HasConstraintName("fk_project_workflow_project_project_id");
 
@@ -267,6 +298,18 @@ namespace DotLab.Database.Migrations
                         .HasConstraintName("fk_release_versions_version_id");
 
                     b.Navigation("Version");
+                });
+
+            modelBuilder.Entity("DotLab.Database.Models.Releases.ReleaseNotificationsState", b =>
+                {
+                    b.HasOne("DotLab.Database.Models.Releases.Release", "Release")
+                        .WithOne("NotificationsState")
+                        .HasForeignKey("DotLab.Database.Models.Releases.ReleaseNotificationsState", "ReleaseId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired()
+                        .HasConstraintName("fk_release_notifications_state_releases_release_id");
+
+                    b.Navigation("Release");
                 });
 
             modelBuilder.Entity("DotLab.Database.Models.Releases.ReleaseTask", b =>
@@ -286,7 +329,7 @@ namespace DotLab.Database.Migrations
                     b.HasOne("DotLab.Database.Models.Project", "Project")
                         .WithMany("Versions")
                         .HasForeignKey("ProjectId")
-                        .OnDelete(DeleteBehavior.Cascade)
+                        .OnDelete(DeleteBehavior.NoAction)
                         .IsRequired()
                         .HasConstraintName("fk_version_project_project_id");
 
@@ -303,6 +346,9 @@ namespace DotLab.Database.Migrations
 
             modelBuilder.Entity("DotLab.Database.Models.Releases.Release", b =>
                 {
+                    b.Navigation("NotificationsState")
+                        .IsRequired();
+
                     b.Navigation("Tasks");
                 });
 

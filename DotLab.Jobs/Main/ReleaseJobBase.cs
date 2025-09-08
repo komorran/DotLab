@@ -17,7 +17,7 @@ public abstract class ReleaseJobBase<T>(
     private readonly ILogger<T> _logger = logger;
     
     protected abstract ReleaseSteps CurrentStep { get; }
-    public abstract ReleaseSteps PreviousStep { get; }
+    protected abstract ReleaseSteps PreviousStep { get; }
 
     public abstract Task RunAsync(Guid releaseId, IJobCancellationToken cancellation);
 
@@ -38,11 +38,12 @@ public abstract class ReleaseJobBase<T>(
     protected async Task<Release> GetReleaseAsync(Guid releaseId)
     {
         var release = await dbContext.Releases
+            .Include(x => x.NotificationsState)
             .Include(x => x.Tasks)
             .Include(x => x.Version)
             .ThenInclude(x => x.Project)
             .ThenInclude(x => x.Workflow)
-            .SingleOrDefaultAsync(x => x.Id == releaseId, CancellationToken.None);
+            .SingleOrDefaultAsync(x => x.Id == releaseId && x.Status == ReleaseStatus.InProgress, CancellationToken.None);
         
         if (release is null)
         {

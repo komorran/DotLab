@@ -24,7 +24,7 @@ public sealed class FetchTasksReleaseJob(
     private const string SearchQuery = "component in ({component}) AND status = \"{status}\"";
     
     protected override ReleaseSteps CurrentStep => ReleaseSteps.FetchingTasks;
-    public override ReleaseSteps PreviousStep => ReleaseSteps.Init;
+    protected override ReleaseSteps PreviousStep => ReleaseSteps.Init;
     
     [DisableConcurrentExecution(timeoutInSeconds: 10)]
     [AutomaticRetry(Attempts = 3, OnAttemptsExceeded = AttemptsExceededAction.Fail, DelaysInSeconds = [30])]

@@ -44,7 +44,7 @@ public class ReleaseController(AppDbContext dbContext, IMapper mapper) : Control
 
         var releaseEntity = mapper.Map<Release>(release);
         dbContext.Releases.Add(releaseEntity);
-
+        
         try
         {
             await dbContext.SaveChangesAsync(ct);

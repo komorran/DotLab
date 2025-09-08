@@ -26,7 +26,7 @@ public class ApplyVersionToTaskReleaseJob(
     private const string SearchQuery = "fixVersion = \"{version}\"";
 
     protected override ReleaseSteps CurrentStep => ReleaseSteps.ApplyingVersionToTask;
-    public override ReleaseSteps PreviousStep => ReleaseSteps.FetchingTasks;
+    protected override ReleaseSteps PreviousStep => ReleaseSteps.FetchingTasks;
 
     [DisableConcurrentExecution(timeoutInSeconds: 10)]
     [AutomaticRetry(Attempts = 3, OnAttemptsExceeded = AttemptsExceededAction.Fail, DelaysInSeconds = [30])]

@@ -19,7 +19,7 @@ public class MergeReleaseBranchReleaseJob(
     private readonly ILogger<MergeReleaseBranchReleaseJob> _logger = logger;
 
     protected override ReleaseSteps CurrentStep => ReleaseSteps.MergingReleaseBranch;
-    public override ReleaseSteps PreviousStep => ReleaseSteps.WaitingMergeRequestPipeline;
+    protected override ReleaseSteps PreviousStep => ReleaseSteps.WaitingMergeRequestPipeline;
 
     [DisableConcurrentExecution(timeoutInSeconds: 10)]
     [AutomaticRetry(Attempts = 3, OnAttemptsExceeded = AttemptsExceededAction.Fail, DelaysInSeconds = [30])]
