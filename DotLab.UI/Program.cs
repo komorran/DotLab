@@ -1,4 +1,5 @@
 using DotLab.UI.Components;
+using DotLab.UI.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -13,6 +14,9 @@ builder.Services.AddHttpClient("DotLabAPI", client =>
 });
 
 builder.Services.AddScoped(sp => sp.GetRequiredService<IHttpClientFactory>().CreateClient("DotLabAPI"));
+
+// Add custom services
+builder.Services.AddScoped<JSInteropService>();
 
 var app = builder.Build();
 

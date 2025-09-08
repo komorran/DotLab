@@ -1,0 +1,59 @@
+@typeparam TItem
+@using Microsoft.AspNetCore.Components
+
+<div class="gitlab-card">
+    <table class="table table-hover gitlab-table mb-0">
+        <thead>
+            <tr>
+                @foreach (var column in Columns)
+                {
+                    <th class="@column.HeaderClass">
+                        @if (column.Sortable)
+                        {
+                            <button class="btn btn-link p-0 fw-bold text-start" style="color: var(--gitlab-text-primary); text-decoration: none;" @onclick="() => ToggleSort(column.SortKey)">
+                                @column.Header
+                                @if (SortColumn == column.SortKey)
+                                {
+                                    <i class="bi @(SortAscending ? "bi-arrow-up" : "bi-arrow-down") ms-1"></i>
+                                }
+                            </button>
+                        }
+                        else
+                        {
+                            @column.Header
+                        }
+                    </th>
+                }
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var item in Items)
+            {
+                <tr>
+                    @foreach (var column in Columns)
+                    {
+                        <td class="@column.CellClass">
+                            @column.Template(item)
+                        </td>
+                    }
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>
+
+@code {
+    [Parameter] public IEnumerable<TItem> Items { get; set; } = Enumerable.Empty<TItem>();
+    [Parameter] public List<DataTableColumn<TItem>> Columns { get; set; } = new();
+    [Parameter] public string SortColumn { get; set; } = "";
+    [Parameter] public bool SortAscending { get; set; } = true;
+    [Parameter] public EventCallback<(string Column, bool Ascending)> OnSort { get; set; }
+
+    private async Task ToggleSort(string column)
+    {
+        if (string.IsNullOrEmpty(column)) return;
+        
+        var ascending = SortColumn == column ? !SortAscending : true;
+        await OnSort.InvokeAsync((column, ascending));
+    }
+}

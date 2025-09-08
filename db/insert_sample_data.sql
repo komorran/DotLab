@@ -1,5 +1,5 @@
 -- Update existing releases to Failed status before inserting new one
-UPDATE dotlab.release SET status = 'Failed' WHERE status != 'Failed';
+UPDATE dotlab.release SET status = 'Failed' WHERE status != 'Failed' AND status != 'Success';
 
 -- Insert new version with incremented name
 INSERT INTO dotlab.version (project_id, name, is_released)
