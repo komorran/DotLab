@@ -1,6 +1,7 @@
 @page "/releases"
 @using DotLab.API.Models.Releases
 @using DotLab.API.Models.Versions
+@using DotLab.API.Models.Projects
 @using DotLab.Database.Models.Releases
 @using Microsoft.JSInterop
 @inject HttpClient Http
@@ -20,12 +21,25 @@
 <div class="gitlab-card mb-4">
     <div class="row g-3">
         <div class="col-md-3">
+            <label class="form-label">Project</label>
+            <select class="form-select" @bind="projectFilter" @bind:after="OnFilterChanged">
+                <option value="0">All Projects</option>
+                @if (projects != null)
+                {
+                    @foreach (var project in projects)
+                    {
+                        <option value="@project.Id">@project.Name</option>
+                    }
+                }
+            </select>
+        </div>
+        <div class="col-md-3">
             <label class="form-label">Version</label>
             <select class="form-select" @bind="versionFilter" @bind:after="OnFilterChanged">
                 <option value="0">All Versions</option>
-                @if (versions != null)
+                @if (filteredVersions != null)
                 {
-                    @foreach (var version in versions)
+                    @foreach (var version in filteredVersions)
                     {
                         <option value="@version.Id">@version.Name</option>
                     }
@@ -70,8 +84,8 @@
                 <option value="overdue">Overdue</option>
             </select>
         </div>
-        <div class="col-md-3 d-flex align-items-end">
-            <button class="btn btn-outline-secondary w-100" @onclick="ClearFilters">
+        <div class="col-md-2 d-flex align-items-end">
+            <button class="btn btn-outline-secondary w-100" @onclick="async () => await ClearFilters()">
                 <i class="bi bi-x-circle me-1"></i>Clear Filters
             </button>
         </div>
@@ -153,7 +167,14 @@ else
                             }
                             @if (version != null)
                             {
-                                <strong>@version.Name</strong>
+                                var project = projects?.FirstOrDefault(p => p.Id == version.ProjectId);
+                                <div>
+                                    @if (project != null)
+                                    {
+                                        <small class="text-muted">@project.Name</small><br />
+                                    }
+                                    <strong>@version.Name</strong>
+                                </div>
                             }
                             else
                             {
@@ -247,40 +268,89 @@ else
                 <EditForm Model="releaseForm" OnValidSubmit="SaveRelease">
                     <DataAnnotationsValidator />
                     <div class="modal-body">
+                        @if (editingRelease == null)
+                        {
+                            <div class="mb-3">
+                                <label class="form-label">Project *</label>
+                                <InputSelect class="form-select" @bind-Value="releaseForm.ProjectId" @bind-Value:after="OnProjectChanged">
+                                    <option value="0">Select a project...</option>
+                                    @if (projects != null)
+                                    {
+                                        @foreach (var project in projects)
+                                        {
+                                            <option value="@project.Id">@project.Name</option>
+                                        }
+                                    }
+                                </InputSelect>
+                                <ValidationMessage For="() => releaseForm.ProjectId" />
+                            </div>
+                        }
+
                         <div class="mb-3">
                             <label class="form-label">Version *</label>
                             <InputSelect class="form-select" @bind-Value="releaseForm.VersionId">
                                 <option value="0">Select a version...</option>
-                                @if (versions != null)
+                                @if (availableVersionsForForm != null)
                                 {
-                                    @foreach (var version in versions)
+                                    @foreach (var version in availableVersionsForForm)
                                     {
                                         <option value="@version.Id">@version.Name</option>
                                     }
                                 }
                             </InputSelect>
                             <ValidationMessage For="() => releaseForm.VersionId" />
+                            @if (validationErrorMessage != null)
+                            {
+                                <div class="text-danger small mt-1">@validationErrorMessage</div>
+                            }
                         </div>
                         
                         <div class="row">
                             <div class="col-md-6 mb-3">
-                                <label class="form-label">Planned Start Date *</label>
-                                <InputDate class="form-control" @bind-Value="releaseForm.PlannedStart" />
+                                <label class="form-label">Planned Start Date & Time *</label>
+                                <div class="row">
+                                    <div class="col-7">
+                                        <InputDate class="form-control" @bind-Value="releaseForm.PlannedStartDate" />
+                                    </div>
+                                    <div class="col-5">
+                                        <input type="time" class="form-control" value="@releaseForm.PlannedStartTimeString" @oninput="@(e => releaseForm.PlannedStartTimeString = e.Value?.ToString() ?? "")" />
+                                    </div>
+                                </div>
                                 <ValidationMessage For="() => releaseForm.PlannedStart" />
                             </div>
                             <div class="col-md-6 mb-3">
-                                <label class="form-label">Deadline *</label>
-                                <InputDate class="form-control" @bind-Value="releaseForm.Deadline" />
+                                <label class="form-label">Deadline Date & Time *</label>
+                                <div class="row">
+                                    <div class="col-7">
+                                        <InputDate class="form-control" @bind-Value="releaseForm.DeadlineDate" />
+                                    </div>
+                                    <div class="col-5">
+                                        <input type="time" class="form-control" value="@releaseForm.DeadlineTimeString" @oninput="@(e => releaseForm.DeadlineTimeString = e.Value?.ToString() ?? "")" />
+                                    </div>
+                                </div>
                                 <ValidationMessage For="() => releaseForm.Deadline" />
                             </div>
                         </div>
 
-                        <div class="mb-3">
-                            <label class="form-label">End Date (Optional)</label>
-                            <InputDate class="form-control" @bind-Value="releaseForm.End" />
-                            <div class="form-text">Leave empty if release is not completed yet.</div>
-                            <ValidationMessage For="() => releaseForm.End" />
-                        </div>
+                        @if (editingRelease != null)
+                        {
+                            <div class="mb-3">
+                                <label class="form-label">End Date & Time (Optional)</label>
+                                <div class="row">
+                                    <div class="col-md-4">
+                                        <InputDate class="form-control" @bind-Value="releaseForm.EndDate" />
+                                    </div>
+                                    <div class="col-md-3">
+                                        <input type="time" class="form-control" value="@releaseForm.EndTimeString" @oninput="@(e => releaseForm.EndTimeString = e.Value?.ToString())" />
+                                    </div>
+                                    <div class="col-md-2">
+                                        <button type="button" class="btn btn-outline-secondary" @onclick="ClearEndDateTime">Clear</button>
+                                    </div>
+                                </div>
+                                <div class="form-text">Leave empty if release is not completed yet.</div>
+                                <ValidationMessage For="() => releaseForm.End" />
+                            </div>
+                        }
                     </div>
                     <div class="modal-footer">
                         <button type="button" class="btn btn-outline-secondary" @onclick="HideModal">Cancel</button>
@@ -301,12 +371,15 @@ else
 @code {
     private List<ReleaseResponseDto>? releases;
     private List<VersionResponseDto>? versions;
+    private List<ProjectResponseDto>? projects;
     private bool showModal = false;
     private bool isSaving = false;
     private ReleaseResponseDto? editingRelease;
     private ReleaseFormModel releaseForm = new();
+    private string? validationErrorMessage;
 
     // Filter fields
+    private int projectFilter = 0;
     private int versionFilter = 0;
     private string statusFilter = "";
     private string stepFilter = "";
@@ -316,7 +389,18 @@ else
     private string sortColumn = nameof(ReleaseResponseDto.Created); // Default sort by created date
     private bool sortAscending = false; // Default newest first
 
+    private List<VersionResponseDto> filteredVersions => projectFilter == 0 
+        ? (versions ?? new List<VersionResponseDto>())
+        : versions?.Where(v => v.ProjectId == projectFilter).ToList() ?? new List<VersionResponseDto>();
+
+    private List<VersionResponseDto>? availableVersionsForForm => editingRelease != null
+        ? versions?.Where(v => !v.IsReleased).ToList() ?? new List<VersionResponseDto>()
+        : releaseForm.ProjectId == 0 
+            ? new List<VersionResponseDto>()
+            : versions?.Where(v => v.ProjectId == releaseForm.ProjectId && !v.IsReleased).ToList() ?? new List<VersionResponseDto>();
+
     private List<ReleaseResponseDto> filteredReleases => releases?.Where(r =>
+        (projectFilter == 0 || filteredVersions.Any(v => v.Id == r.VersionId)) &&
         (versionFilter == 0 || r.VersionId == versionFilter) &&
         (string.IsNullOrEmpty(statusFilter) || r.Status.ToString() == statusFilter) &&
         (string.IsNullOrEmpty(stepFilter) || r.CurrentStep.ToString() == stepFilter) &&
@@ -367,7 +451,7 @@ else
 
     protected override async Task OnInitializedAsync()
     {
-        await Task.WhenAll(LoadReleases(), LoadVersions());
+        await Task.WhenAll(LoadReleases(), LoadVersions(), LoadProjects());
     }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -402,7 +486,8 @@ else
     {
         try
         {
-            releases = await Http.GetFromJsonAsync<List<ReleaseResponseDto>>("releases");
+            var queryParam = projectFilter > 0 ? $"?projectId={projectFilter}" : "";
+            releases = await Http.GetFromJsonAsync<List<ReleaseResponseDto>>($"releases{queryParam}");
             StateHasChanged(); // Ensure UI updates
             await Task.Delay(100); // Small delay to ensure DOM is updated
             await ConvertToLocalTimezone(); // Convert after data loads
@@ -425,24 +510,55 @@ else
         }
     }
 
+    private async Task LoadProjects()
+    {
+        try
+        {
+            projects = await Http.GetFromJsonAsync<List<ProjectResponseDto>>("projects");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Failed to load projects: {ex.Message}");
+        }
+    }
+
     private void ShowCreateModal()
     {
         editingRelease = null;
         releaseForm = new ReleaseFormModel();
+        validationErrorMessage = null;
         showModal = true;
+    }
+
+    private void OnProjectChanged()
+    {
+        releaseForm.VersionId = 0; // Reset version selection when project changes
+        validationErrorMessage = null;
+        StateHasChanged();
     }
 
     private void EditRelease(ReleaseResponseDto release)
     {
         editingRelease = release;
-        releaseForm = new ReleaseFormModel
+        var version = versions?.FirstOrDefault(v => v.Id == release.VersionId);
+        releaseForm = new ReleaseFormModel();
+        releaseForm.ProjectId = version?.ProjectId ?? 0;
+        releaseForm.VersionId = release.VersionId;
+        // Convert from UTC to local timezone for editing
+        releaseForm.PlannedStart = release.PlannedStart.ToLocalTime().DateTime;
+        releaseForm.Deadline = release.Deadline.ToLocalTime().DateTime;
+        if (release.End.HasValue)
         {
-            VersionId = release.VersionId,
-            PlannedStart = DateOnly.FromDateTime(release.PlannedStart.DateTime),
-            Deadline = DateOnly.FromDateTime(release.Deadline.DateTime),
-            End = release.End.HasValue ? DateOnly.FromDateTime(release.End.Value.DateTime) : null
-        };
+            releaseForm.End = release.End.Value.ToLocalTime().DateTime;
+        }
+        validationErrorMessage = null;
         showModal = true;
+    }
+
+    private void ClearEndDateTime()
+    {
+        releaseForm.EndDate = null;
+        releaseForm.EndTimeString = null;
     }
 
     private void HideModal()
@@ -453,6 +569,22 @@ else
 
     private async Task SaveRelease()
     {
+        validationErrorMessage = null;
+        
+        // Validate for existing active release if creating new
+        if (editingRelease == null)
+        {
+            var existingActiveRelease = releases?.FirstOrDefault(r => 
+                r.VersionId == releaseForm.VersionId && 
+                (r.Status == ReleaseStatus.Planned || r.Status == ReleaseStatus.InProgress || r.Status == ReleaseStatus.WaitingManualAction));
+            
+            if (existingActiveRelease != null)
+            {
+                validationErrorMessage = "A release for this version is already active. Only one active release per version is allowed.";
+                return;
+            }
+        }
+
         isSaving = true;
         try
         {
@@ -462,9 +594,9 @@ else
                 var updateDto = new ReleaseUpdateDto
                 {
                     VersionId = releaseForm.VersionId,
-                    PlannedStart = releaseForm.PlannedStart.ToDateTime(TimeOnly.MinValue),
-                    Deadline = releaseForm.Deadline.ToDateTime(TimeOnly.MinValue),
-                    End = releaseForm.End?.ToDateTime(TimeOnly.MinValue)
+                    PlannedStart = new DateTimeOffset(releaseForm.PlannedStart, TimeZoneInfo.Local.GetUtcOffset(releaseForm.PlannedStart)).ToUniversalTime(),
+                    Deadline = new DateTimeOffset(releaseForm.Deadline, TimeZoneInfo.Local.GetUtcOffset(releaseForm.Deadline)).ToUniversalTime(),
+                    End = releaseForm.End.HasValue ? new DateTimeOffset(releaseForm.End.Value, TimeZoneInfo.Local.GetUtcOffset(releaseForm.End.Value)).ToUniversalTime() : null
                 };
 
                 await Http.PutAsJsonAsync($"releases/{editingRelease.Id}", updateDto);
@@ -475,9 +607,9 @@ else
                 var createDto = new ReleaseCreateDto
                 {
                     VersionId = releaseForm.VersionId,
-                    PlannedStart = releaseForm.PlannedStart.ToDateTime(TimeOnly.MinValue),
-                    Deadline = releaseForm.Deadline.ToDateTime(TimeOnly.MinValue),
-                    End = releaseForm.End?.ToDateTime(TimeOnly.MinValue)
+                    PlannedStart = new DateTimeOffset(releaseForm.PlannedStart, TimeZoneInfo.Local.GetUtcOffset(releaseForm.PlannedStart)).ToUniversalTime(),
+                    Deadline = new DateTimeOffset(releaseForm.Deadline, TimeZoneInfo.Local.GetUtcOffset(releaseForm.Deadline)).ToUniversalTime(),
+                    End = null // End date is never set when creating
                 };
 
                 await Http.PostAsJsonAsync("releases", createDto);
@@ -517,17 +649,31 @@ else
         }
     }
 
-    private void OnFilterChanged()
+    private async Task OnFilterChanged()
     {
+        // When project filter changes, reset version filter if it's not valid for the selected project
+        if (projectFilter > 0 && versionFilter > 0)
+        {
+            var versionBelongsToProject = filteredVersions.Any(v => v.Id == versionFilter);
+            if (!versionBelongsToProject)
+            {
+                versionFilter = 0;
+            }
+        }
+        
+        // Reload releases when project filter changes for server-side filtering
+        await LoadReleases();
         StateHasChanged();
     }
 
-    private void ClearFilters()
+    private async Task ClearFilters()
     {
+        projectFilter = 0;
         versionFilter = 0;
         statusFilter = "";
         stepFilter = "";
         dateFilter = "";
+        await LoadReleases();
         StateHasChanged();
     }
 
@@ -591,9 +737,86 @@ else
 
     public class ReleaseFormModel
     {
+        public int ProjectId { get; set; }
         public int VersionId { get; set; }
-        public DateOnly PlannedStart { get; set; } = DateOnly.FromDateTime(DateTime.Now);
-        public DateOnly Deadline { get; set; } = DateOnly.FromDateTime(DateTime.Now.AddDays(7));
-        public DateOnly? End { get; set; }
+        
+        // Separate date and time properties for UI binding
+        public DateOnly PlannedStartDate { get; set; } = DateOnly.FromDateTime(DateTime.Now);
+        private string _plannedStartTimeString = DateTime.Now.ToString("HH:mm");
+        public string PlannedStartTimeString 
+        { 
+            get => _plannedStartTimeString; 
+            set => _plannedStartTimeString = value ?? "00:00"; 
+        }
+        
+        public DateOnly DeadlineDate { get; set; } = DateOnly.FromDateTime(DateTime.Now.AddDays(7));
+        private string _deadlineTimeString = DateTime.Now.AddDays(7).ToString("HH:mm");
+        public string DeadlineTimeString 
+        { 
+            get => _deadlineTimeString; 
+            set => _deadlineTimeString = value ?? "00:00"; 
+        }
+        
+        public DateOnly? EndDate { get; set; }
+        private string? _endTimeString;
+        public string? EndTimeString 
+        { 
+            get => _endTimeString; 
+            set => _endTimeString = value; 
+        }
+        
+        // Computed properties for combined DateTime
+        public DateTime PlannedStart 
+        { 
+            get 
+            {
+                if (TimeOnly.TryParse(PlannedStartTimeString, out var time))
+                    return PlannedStartDate.ToDateTime(time);
+                return PlannedStartDate.ToDateTime(new TimeOnly(0, 0));
+            }
+            set 
+            {
+                PlannedStartDate = DateOnly.FromDateTime(value);
+                PlannedStartTimeString = value.ToString("HH:mm");
+            }
+        }
+        
+        public DateTime Deadline 
+        { 
+            get 
+            {
+                if (TimeOnly.TryParse(DeadlineTimeString, out var time))
+                    return DeadlineDate.ToDateTime(time);
+                return DeadlineDate.ToDateTime(new TimeOnly(0, 0));
+            }
+            set 
+            {
+                DeadlineDate = DateOnly.FromDateTime(value);
+                DeadlineTimeString = value.ToString("HH:mm");
+            }
+        }
+        
+        public DateTime? End 
+        { 
+            get 
+            {
+                if (EndDate.HasValue && !string.IsNullOrEmpty(EndTimeString) && TimeOnly.TryParse(EndTimeString, out var time))
+                    return EndDate.Value.ToDateTime(time);
+                return null;
+            }
+            set 
+            {
+                if (value.HasValue)
+                {
+                    EndDate = DateOnly.FromDateTime(value.Value);
+                    EndTimeString = value.Value.ToString("HH:mm");
+                }
+                else
+                {
+                    EndDate = null;
+                    EndTimeString = null;
+                }
+            }
+        }
     }
 }
