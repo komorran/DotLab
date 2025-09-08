@@ -51,7 +51,7 @@ public class CreateMergeRequestReleaseJob(
             await SendMergeRequestNotification(release);
         }
         
-        EnqueueNextJob<WaitForSuccessfulMergeRequestReleaseJob>(releaseId);
+        ScheduleNextJob<WaitForSuccessfulMergeRequestReleaseJob>(releaseId, TimeSpan.FromSeconds(30));
         
         LogEndJob(releaseId);
     }

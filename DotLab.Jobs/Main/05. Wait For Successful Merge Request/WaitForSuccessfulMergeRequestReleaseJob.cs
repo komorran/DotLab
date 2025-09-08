@@ -69,6 +69,10 @@ public class WaitForSuccessfulMergeRequestReleaseJob(
         {
             EnqueueNextJob<MergeReleaseBranchReleaseJob>(releaseId);
         }
+        else
+        {
+            ScheduleNextJob<WaitForSuccessfulMergeRequestReleaseJob>(releaseId, TimeSpan.FromSeconds(30));
+        }
 
         LogEndJob(releaseId);
     }
