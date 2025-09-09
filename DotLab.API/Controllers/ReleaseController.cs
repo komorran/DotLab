@@ -14,11 +14,22 @@ namespace DotLab.API.Controllers;
 public class ReleaseController(AppDbContext dbContext, IMapper mapper) : ControllerBase
 {
     [HttpGet]
-    public async Task<ActionResult<List<ReleaseResponseDto>>> GetAllReleases(CancellationToken ct)
-        => await dbContext.Releases
+    public async Task<ActionResult<List<ReleaseResponseDto>>> GetAllReleases([FromQuery] int? projectId, CancellationToken ct)
+    {
+        var query = dbContext.Releases
             .Include(x => x.Tasks)
+            .Include(x => x.Version)
+            .AsQueryable();
+
+        if (projectId.HasValue)
+        {
+            query = query.Where(r => r.Version.ProjectId == projectId.Value);
+        }
+
+        return await query
             .ProjectTo<ReleaseResponseDto>(mapper.ConfigurationProvider)
             .ToListAsync(ct);
+    }
     
     [HttpGet("{id}", Name = "GetReleaseById")]
     public async Task<ActionResult<ReleaseResponseDto>> GetById(Guid id, CancellationToken ct)
@@ -44,7 +55,7 @@ public class ReleaseController(AppDbContext dbContext, IMapper mapper) : Control
 
         var releaseEntity = mapper.Map<Release>(release);
         dbContext.Releases.Add(releaseEntity);
-
+        
         try
         {
             await dbContext.SaveChangesAsync(ct);

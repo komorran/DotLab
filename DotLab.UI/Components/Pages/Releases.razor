@@ -1,0 +1,683 @@
+@page "/releases"
+@using DotLab.API.Models.Releases
+@using DotLab.API.Models.Versions
+@using DotLab.API.Models.Projects
+@using DotLab.Database.Models.Releases
+@inject HttpClient Http
+@inject JSInteropService JSInterop
+@rendermode InteractiveServer
+
+<PageTitle>Releases - DotLab</PageTitle>
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h1>Releases</h1>
+    <button class="btn btn-primary" @onclick="ShowCreateModal">
+        <i class="bi bi-plus-lg me-2"></i>New Release
+    </button>
+</div>
+
+<ErrorAlert ErrorMessage="@errorMessage" OnDismiss="() => errorMessage = null" />
+<SuccessAlert SuccessMessage="@successMessage" OnDismiss="() => successMessage = null" />
+
+<FilterBar OnClearFilters="ClearFilters">
+    <div class="col-md-2">
+        <label class="form-label">Project</label>
+        <select class="form-select" @bind="projectFilter" @bind:after="OnFilterChanged">
+            <option value="0">All Projects</option>
+            @if (projects != null)
+            {
+                @foreach (var project in projects)
+                {
+                    <option value="@project.Id">@project.Name</option>
+                }
+            }
+        </select>
+    </div>
+    <div class="col-md-2">
+        <label class="form-label">Version</label>
+        <select class="form-select" @bind="versionFilter" @bind:after="OnFilterChanged">
+            <option value="0">All Versions</option>
+            @if (filteredVersions != null)
+            {
+                @foreach (var version in filteredVersions)
+                {
+                    <option value="@version.Id">@version.Name</option>
+                }
+            }
+        </select>
+    </div>
+    <div class="col-md-2">
+        <label class="form-label">Status</label>
+        <select class="form-select" @bind="statusFilter" @bind:after="OnFilterChanged">
+            <option value="">All Statuses</option>
+            <option value="Planned">Planned</option>
+            <option value="InProgress">In Progress</option>
+            <option value="WaitingManualAction">Waiting Action</option>
+            <option value="Success">Success</option>
+            <option value="Failed">Failed</option>
+            <option value="Cancelled">Cancelled</option>
+        </select>
+    </div>
+    <div class="col-md-2">
+        <label class="form-label">Current Step</label>
+        <select class="form-select" @bind="stepFilter" @bind:after="OnFilterChanged">
+            <option value="">All Steps</option>
+            <option value="Init">Initializing</option>
+            <option value="FetchingTasks">Fetching Tasks</option>
+            <option value="ApplyingVersionToTask">Applying Version</option>
+            <option value="CreatingBranch">Creating Branch</option>
+            <option value="CreatingMergeRequest">Creating MR</option>
+            <option value="WaitingMergeRequestPipeline">Waiting Pipeline</option>
+            <option value="MergingReleaseBranch">Merging Branch</option>
+            <option value="ClosingJiraIssues">Closing Issues</option>
+            <option value="ClosingJiraVersion">Closing Version</option>
+            <option value="Done">Completed</option>
+        </select>
+    </div>
+    <div class="col-md-2">
+        <label class="form-label">Date Range</label>
+        <select class="form-select" @bind="dateFilter" @bind:after="OnFilterChanged">
+            <option value="">All Dates</option>
+            <option value="today">Today</option>
+            <option value="week">This Week</option>
+            <option value="month">This Month</option>
+            <option value="overdue">Overdue</option>
+        </select>
+    </div>
+</FilterBar>
+
+@if (releases == null)
+{
+    <LoadingSpinner Message="Loading releases..." />
+}
+else if (!sortedAndFilteredReleases.Any())
+{
+    <EmptyState Title="No releases found" 
+                Message="Create your first release to get started."
+                CreateButtonText="Create Release"
+                OnCreateClick="ShowCreateModal" />
+}
+else
+{
+    <DataTable TItem="ReleaseResponseDto" 
+               Items="sortedAndFilteredReleases" 
+               Columns="GetTableColumns()"
+               @bind-SortColumn="sortColumn"
+               @bind-SortAscending="sortAscending"
+               OnSort="OnSortChanged" />
+}
+
+<Modal IsVisible="showModal"
+       Title="@(editingRelease != null ? "Edit Release" : "Create New Release")"
+       Size="ModalSize.Large"
+       FormModel="releaseForm"
+       IsSaving="isSaving"
+       SubmitButtonText="@(editingRelease != null ? "Update Release" : "Create Release")"
+       OnClose="HideModal"
+       OnValidSubmit="SaveRelease">
+    <BodyContent>
+        @if (editingRelease == null)
+        {
+            <div class="mb-3">
+                <label class="form-label">Project *</label>
+                <InputSelect class="form-select" @bind-Value="releaseForm.ProjectId" @bind-Value:after="OnProjectChanged">
+                    <option value="0">Select a project...</option>
+                    @if (projects != null)
+                    {
+                        @foreach (var project in projects)
+                        {
+                            <option value="@project.Id">@project.Name</option>
+                        }
+                    }
+                </InputSelect>
+                <ValidationMessage For="() => releaseForm.ProjectId" />
+            </div>
+        }
+
+        <div class="mb-3">
+            <label class="form-label">Version *</label>
+            <InputSelect class="form-select" @bind-Value="releaseForm.VersionId">
+                <option value="0">Select a version...</option>
+                @if (availableVersionsForForm != null)
+                {
+                    @foreach (var version in availableVersionsForForm)
+                    {
+                        <option value="@version.Id">@version.Name</option>
+                    }
+                }
+            </InputSelect>
+            <ValidationMessage For="() => releaseForm.VersionId" />
+            @if (validationErrorMessage != null)
+            {
+                <div class="text-danger small mt-1">@validationErrorMessage</div>
+            }
+        </div>
+        
+        <div class="row">
+            <div class="col-md-6 mb-3">
+                <label class="form-label">Planned Start Date & Time *</label>
+                <div class="row">
+                    <div class="col-7">
+                        <InputDate class="form-control" @bind-Value="releaseForm.PlannedStartDate" />
+                    </div>
+                    <div class="col-5">
+                        <input type="time" class="form-control" value="@releaseForm.PlannedStartTimeString" @oninput="@(e => releaseForm.PlannedStartTimeString = e.Value?.ToString() ?? "")" />
+                    </div>
+                </div>
+                <ValidationMessage For="() => releaseForm.PlannedStart" />
+            </div>
+            <div class="col-md-6 mb-3">
+                <label class="form-label">Deadline Date & Time *</label>
+                <div class="row">
+                    <div class="col-7">
+                        <InputDate class="form-control" @bind-Value="releaseForm.DeadlineDate" />
+                    </div>
+                    <div class="col-5">
+                        <input type="time" class="form-control" value="@releaseForm.DeadlineTimeString" @oninput="@(e => releaseForm.DeadlineTimeString = e.Value?.ToString() ?? "")" />
+                    </div>
+                </div>
+                <ValidationMessage For="() => releaseForm.Deadline" />
+            </div>
+        </div>
+
+        @if (editingRelease != null)
+        {
+            <div class="mb-3">
+                <label class="form-label">End Date & Time (Optional)</label>
+                <div class="row">
+                    <div class="col-md-4">
+                        <InputDate class="form-control" @bind-Value="releaseForm.EndDate" />
+                    </div>
+                    <div class="col-md-3">
+                        <input type="time" class="form-control" value="@releaseForm.EndTimeString" @oninput="@(e => releaseForm.EndTimeString = e.Value?.ToString())" />
+                    </div>
+                    <div class="col-md-2">
+                        <button type="button" class="btn btn-outline-secondary" @onclick="ClearEndDateTime">Clear</button>
+                    </div>
+                </div>
+                <div class="form-text">Leave empty if release is not completed yet.</div>
+                <ValidationMessage For="() => releaseForm.End" />
+            </div>
+        }
+    </BodyContent>
+</Modal>
+
+@code {
+    private List<ReleaseResponseDto>? releases;
+    private List<VersionResponseDto>? versions;
+    private List<ProjectResponseDto>? projects;
+    private bool showModal = false;
+    private bool isSaving = false;
+    private ReleaseResponseDto? editingRelease;
+    private ReleaseFormModel releaseForm = new();
+    private string? validationErrorMessage;
+
+    // Error and success messages
+    private string? errorMessage;
+    private string? successMessage;
+
+    // Filter fields
+    private int projectFilter = 0;
+    private int versionFilter = 0;
+    private string statusFilter = "";
+    private string stepFilter = "";
+    private string dateFilter = "";
+
+    // Sorting fields
+    private string sortColumn = nameof(ReleaseResponseDto.Created);
+    private bool sortAscending = false;
+
+    private List<VersionResponseDto> filteredVersions => projectFilter == 0 
+        ? (versions ?? new List<VersionResponseDto>()).OrderByDescending(v => v.Name).ToList()
+        : versions?.Where(v => v.ProjectId == projectFilter).OrderByDescending(v => v.Name).ToList() ?? new List<VersionResponseDto>();
+
+    private List<VersionResponseDto>? availableVersionsForForm => editingRelease != null
+        ? versions?.Where(v => !v.IsReleased).OrderByDescending(v => v.Name).ToList() ?? new List<VersionResponseDto>()
+        : releaseForm.ProjectId == 0 
+            ? new List<VersionResponseDto>()
+            : versions?.Where(v => v.ProjectId == releaseForm.ProjectId && !v.IsReleased).OrderByDescending(v => v.Name).ToList() ?? new List<VersionResponseDto>();
+
+    private List<ReleaseResponseDto> filteredReleases => releases?.Where(r =>
+        (projectFilter == 0 || filteredVersions.Any(v => v.Id == r.VersionId)) &&
+        (versionFilter == 0 || r.VersionId == versionFilter) &&
+        (string.IsNullOrEmpty(statusFilter) || r.Status.ToString() == statusFilter) &&
+        (string.IsNullOrEmpty(stepFilter) || r.CurrentStep.ToString() == stepFilter) &&
+        (string.IsNullOrEmpty(dateFilter) || DateFilterService.IsInDateRange(r, dateFilter))
+    ).ToList() ?? new List<ReleaseResponseDto>();
+
+    private List<ReleaseResponseDto> sortedAndFilteredReleases => 
+        SortingService.ApplySort(filteredReleases, sortColumn, sortAscending);
+
+    private List<DataTableColumn<ReleaseResponseDto>> GetTableColumns()
+    {
+        return new List<DataTableColumn<ReleaseResponseDto>>
+        {
+            new()
+            {
+                Header = "Version",
+                Sortable = true,
+                SortKey = nameof(ReleaseResponseDto.VersionId),
+                Template = release => builder =>
+                {
+                    var version = versions?.FirstOrDefault(v => v.Id == release.VersionId);
+                    if (version != null)
+                    {
+                        var project = projects?.FirstOrDefault(p => p.Id == version.ProjectId);
+                        builder.OpenElement(0, "div");
+                        if (project != null)
+                        {
+                            builder.OpenElement(1, "small");
+                            builder.AddAttribute(2, "class", "text-muted");
+                            builder.AddContent(3, project.Name);
+                            builder.CloseElement();
+                            builder.AddMarkupContent(4, "<br />");
+                        }
+                        builder.OpenElement(5, "strong");
+                        builder.AddContent(6, version.Name);
+                        builder.CloseElement();
+                        builder.CloseElement();
+                    }
+                    else
+                    {
+                        builder.OpenElement(0, "span");
+                        builder.AddAttribute(1, "class", "text-warning");
+                        builder.AddContent(2, $"Unknown Version ({release.VersionId})");
+                        builder.CloseElement();
+                    }
+                    builder.AddMarkupContent(7, "<br />");
+                    builder.OpenElement(8, "small");
+                    builder.AddAttribute(9, "class", "text-muted");
+                    builder.AddContent(10, $"{release.Id.ToString()[..8]}...");
+                    builder.CloseElement();
+                }
+            },
+            new()
+            {
+                Header = "Timeline",
+                Sortable = true,
+                SortKey = nameof(ReleaseResponseDto.Created),
+                Template = release => builder =>
+                {
+                    builder.OpenElement(0, "div");
+                    builder.AddAttribute(1, "class", "small");
+                    
+                    builder.OpenElement(2, "div");
+                    builder.AddMarkupContent(3, "<strong>Start:</strong> ");
+                    builder.OpenElement(4, "span");
+                    builder.AddAttribute(5, "class", "local-datetime");
+                    builder.AddAttribute(6, "data-utc", release.PlannedStart.ToString("o"));
+                    builder.AddContent(7, release.PlannedStart.ToString("MMM dd, yyyy HH:mm"));
+                    builder.CloseElement();
+                    builder.CloseElement();
+                    
+                    builder.OpenElement(8, "div");
+                    builder.AddMarkupContent(9, "<strong>Deadline:</strong> ");
+                    builder.OpenElement(10, "span");
+                    builder.AddAttribute(11, "class", "local-datetime");
+                    builder.AddAttribute(12, "data-utc", release.Deadline.ToString("o"));
+                    builder.AddContent(13, release.Deadline.ToString("MMM dd, yyyy HH:mm"));
+                    builder.CloseElement();
+                    builder.CloseElement();
+                    
+                    if (release.End.HasValue)
+                    {
+                        builder.OpenElement(14, "div");
+                        builder.AddMarkupContent(15, "<strong>Ended:</strong> ");
+                        builder.OpenElement(16, "span");
+                        builder.AddAttribute(17, "class", "local-datetime");
+                        builder.AddAttribute(18, "data-utc", release.End.Value.ToString("o"));
+                        builder.AddContent(19, release.End.Value.ToString("MMM dd, yyyy HH:mm"));
+                        builder.CloseElement();
+                        builder.CloseElement();
+                    }
+                    
+                    builder.CloseElement();
+                }
+            },
+            new()
+            {
+                Header = "Current Step",
+                Sortable = true,
+                SortKey = nameof(ReleaseResponseDto.CurrentStep),
+                Template = release => builder =>
+                {
+                    builder.OpenElement(0, "span");
+                    builder.AddAttribute(1, "class", "badge");
+                    builder.AddAttribute(2, "style", ReleaseStyleService.GetStepBadgeStyle(release.CurrentStep));
+                    builder.AddContent(3, ReleaseStyleService.GetStepDisplayName(release.CurrentStep));
+                    builder.CloseElement();
+                }
+            },
+            new()
+            {
+                Header = "Status",
+                Sortable = true,
+                SortKey = nameof(ReleaseResponseDto.Status),
+                Template = release => builder =>
+                {
+                    builder.OpenElement(0, "span");
+                    builder.AddAttribute(1, "class", "badge");
+                    builder.AddAttribute(2, "style", ReleaseStyleService.GetStatusBadgeStyle(release.Status));
+                    builder.OpenElement(3, "i");
+                    builder.AddAttribute(4, "class", $"{ReleaseStyleService.GetStatusIcon(release.Status)} me-1");
+                    builder.CloseElement();
+                    builder.AddContent(5, release.Status.ToString());
+                    builder.CloseElement();
+                }
+            },
+            new()
+            {
+                Header = "Tasks",
+                Template = release => builder =>
+                {
+                    if (release.Tasks.Any())
+                    {
+                        builder.OpenElement(0, "div");
+                        builder.AddAttribute(1, "class", "d-flex flex-wrap gap-1");
+                        
+                        var tasksToShow = release.Tasks.Take(3);
+                        foreach (var task in tasksToShow)
+                        {
+                            builder.OpenElement(2, "span");
+                            builder.AddAttribute(3, "class", "badge bg-secondary small");
+                            builder.AddContent(4, task.Key);
+                            builder.CloseElement();
+                        }
+                        
+                        if (release.Tasks.Count > 3)
+                        {
+                            builder.OpenElement(5, "span");
+                            builder.AddAttribute(6, "class", "badge bg-light text-dark small");
+                            builder.AddContent(7, $"+{release.Tasks.Count - 3} more");
+                            builder.CloseElement();
+                        }
+                        
+                        builder.CloseElement();
+                    }
+                    else
+                    {
+                        builder.OpenElement(0, "span");
+                        builder.AddAttribute(1, "class", "text-muted small");
+                        builder.AddContent(2, "No tasks");
+                        builder.CloseElement();
+                    }
+                }
+            },
+            new()
+            {
+                Header = "Actions",
+                CellClass = "text-end",
+                Template = release => builder =>
+                {
+                    builder.OpenElement(0, "div");
+                    builder.AddAttribute(1, "class", "d-flex gap-2 justify-content-end");
+                    
+                    // Thread button
+                    if (!string.IsNullOrEmpty(release.ReleaseThreadId))
+                    {
+                        builder.OpenElement(2, "button");
+                        builder.AddAttribute(3, "class", "btn btn-link p-0");
+                        builder.AddAttribute(4, "title", "View Thread");
+                        builder.AddAttribute(5, "style", "color: var(--gitlab-purple); border: none; background: none;");
+                        builder.OpenElement(6, "i");
+                        builder.AddAttribute(7, "class", "bi bi-chat-dots fs-5");
+                        builder.CloseElement();
+                        builder.CloseElement();
+                    }
+                    
+                    // MR button
+                    if (release.MergeRequestId.HasValue)
+                    {
+                        builder.OpenElement(8, "button");
+                        builder.AddAttribute(9, "class", "btn btn-link p-0");
+                        builder.AddAttribute(10, "title", "View Merge Request");
+                        builder.AddAttribute(11, "style", "color: var(--gitlab-orange); border: none; background: none;");
+                        builder.OpenElement(12, "i");
+                        builder.AddAttribute(13, "class", "bi bi-git fs-5");
+                        builder.CloseElement();
+                        builder.CloseElement();
+                    }
+                    
+                    // Edit button
+                    builder.OpenElement(14, "button");
+                    builder.AddAttribute(15, "class", "btn btn-link p-0");
+                    builder.AddAttribute(16, "onclick", EventCallback.Factory.Create(this, () => EditRelease(release)));
+                    builder.AddAttribute(17, "title", "Edit Release");
+                    builder.AddAttribute(18, "style", "color: var(--gitlab-blue); border: none; background: none;");
+                    builder.OpenElement(19, "i");
+                    builder.AddAttribute(20, "class", "bi bi-pencil-square fs-5");
+                    builder.CloseElement();
+                    builder.CloseElement();
+                    
+                    // Delete button
+                    builder.OpenElement(21, "button");
+                    builder.AddAttribute(22, "class", "btn btn-link p-0");
+                    builder.AddAttribute(23, "onclick", EventCallback.Factory.Create(this, () => DeleteRelease(release.Id)));
+                    builder.AddAttribute(24, "title", "Delete Release");
+                    builder.AddAttribute(25, "style", "color: var(--gitlab-red); border: none; background: none;");
+                    builder.OpenElement(26, "i");
+                    builder.AddAttribute(27, "class", "bi bi-trash3 fs-5");
+                    builder.CloseElement();
+                    builder.CloseElement();
+                    
+                    builder.CloseElement();
+                }
+            }
+        };
+    }
+
+    protected override async Task OnInitializedAsync()
+    {
+        await Task.WhenAll(LoadReleases(), LoadVersions(), LoadProjects());
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender || releases != null)
+        {
+            await JSInterop.ConvertToLocalTimezoneAsync();
+        }
+    }
+
+    private async Task LoadReleases()
+    {
+        try
+        {
+            errorMessage = null;
+            var queryParam = projectFilter > 0 ? $"?projectId={projectFilter}" : "";
+            releases = await Http.GetFromJsonAsync<List<ReleaseResponseDto>>($"releases{queryParam}");
+            StateHasChanged();
+            await Task.Delay(100);
+            await JSInterop.ConvertToLocalTimezoneAsync();
+        }
+        catch (Exception ex)
+        {
+            errorMessage = ErrorMessageService.GetUserFriendlyErrorMessage(ex, "load releases");
+            Console.WriteLine($"Failed to load releases: {ex.Message}");
+        }
+    }
+
+    private async Task LoadVersions()
+    {
+        try
+        {
+            versions = await Http.GetFromJsonAsync<List<VersionResponseDto>>("versions");
+        }
+        catch (Exception ex)
+        {
+            if (errorMessage == null) errorMessage = ErrorMessageService.GetUserFriendlyErrorMessage(ex, "load versions");
+            Console.WriteLine($"Failed to load versions: {ex.Message}");
+        }
+    }
+
+    private async Task LoadProjects()
+    {
+        try
+        {
+            projects = await Http.GetFromJsonAsync<List<ProjectResponseDto>>("projects");
+        }
+        catch (Exception ex)
+        {
+            if (errorMessage == null) errorMessage = ErrorMessageService.GetUserFriendlyErrorMessage(ex, "load projects");
+            Console.WriteLine($"Failed to load projects: {ex.Message}");
+        }
+    }
+
+    private void ShowCreateModal()
+    {
+        editingRelease = null;
+        releaseForm = new ReleaseFormModel();
+        validationErrorMessage = null;
+        showModal = true;
+    }
+
+    private void OnProjectChanged()
+    {
+        releaseForm.VersionId = 0;
+        validationErrorMessage = null;
+        StateHasChanged();
+    }
+
+    private void EditRelease(ReleaseResponseDto release)
+    {
+        editingRelease = release;
+        var version = versions?.FirstOrDefault(v => v.Id == release.VersionId);
+        releaseForm = new ReleaseFormModel();
+        releaseForm.ProjectId = version?.ProjectId ?? 0;
+        releaseForm.VersionId = release.VersionId;
+        releaseForm.PlannedStart = release.PlannedStart.ToLocalTime().DateTime;
+        releaseForm.Deadline = release.Deadline.ToLocalTime().DateTime;
+        if (release.End.HasValue)
+        {
+            releaseForm.End = release.End.Value.ToLocalTime().DateTime;
+        }
+        validationErrorMessage = null;
+        showModal = true;
+    }
+
+    private void ClearEndDateTime()
+    {
+        releaseForm.EndDate = null;
+        releaseForm.EndTimeString = null;
+    }
+
+    private void HideModal()
+    {
+        showModal = false;
+        editingRelease = null;
+    }
+
+    private async Task SaveRelease()
+    {
+        validationErrorMessage = null;
+        
+        if (editingRelease == null)
+        {
+            var existingActiveRelease = releases?.FirstOrDefault(r => 
+                r.VersionId == releaseForm.VersionId && 
+                (r.Status == ReleaseStatus.Planned || r.Status == ReleaseStatus.InProgress || r.Status == ReleaseStatus.WaitingManualAction));
+            
+            if (existingActiveRelease != null)
+            {
+                validationErrorMessage = "A release for this version is already active. Only one active release per version is allowed.";
+                return;
+            }
+        }
+
+        isSaving = true;
+        try
+        {
+            errorMessage = null;
+            if (editingRelease != null)
+            {
+                var updateDto = new ReleaseUpdateDto
+                {
+                    VersionId = releaseForm.VersionId,
+                    PlannedStart = new DateTimeOffset(releaseForm.PlannedStart, TimeZoneInfo.Local.GetUtcOffset(releaseForm.PlannedStart)).ToUniversalTime(),
+                    Deadline = new DateTimeOffset(releaseForm.Deadline, TimeZoneInfo.Local.GetUtcOffset(releaseForm.Deadline)).ToUniversalTime(),
+                    End = releaseForm.End.HasValue ? new DateTimeOffset(releaseForm.End.Value, TimeZoneInfo.Local.GetUtcOffset(releaseForm.End.Value)).ToUniversalTime() : null
+                };
+
+                await Http.PutAsJsonAsync($"releases/{editingRelease.Id}", updateDto);
+            }
+            else
+            {
+                var createDto = new ReleaseCreateDto
+                {
+                    VersionId = releaseForm.VersionId,
+                    PlannedStart = new DateTimeOffset(releaseForm.PlannedStart, TimeZoneInfo.Local.GetUtcOffset(releaseForm.PlannedStart)).ToUniversalTime(),
+                    Deadline = new DateTimeOffset(releaseForm.Deadline, TimeZoneInfo.Local.GetUtcOffset(releaseForm.Deadline)).ToUniversalTime(),
+                    End = null
+                };
+
+                await Http.PostAsJsonAsync("releases", createDto);
+            }
+
+            await LoadReleases();
+            HideModal();
+            successMessage = editingRelease != null ? "Release updated successfully!" : "Release created successfully!";
+        }
+        catch (Exception ex)
+        {
+            errorMessage = ErrorMessageService.GetUserFriendlyErrorMessage(ex, editingRelease != null ? "update release" : "create release");
+            Console.WriteLine($"Failed to save release: {ex.Message}");
+        }
+        finally
+        {
+            isSaving = false;
+        }
+    }
+
+    private async Task DeleteRelease(Guid releaseId)
+    {
+        var confirmed = await JSInterop.ConfirmAsync("Are you sure you want to delete this release?");
+        if (confirmed)
+        {
+            try
+            {
+                errorMessage = null;
+                await Http.DeleteAsync($"releases/{releaseId}");
+                await LoadReleases();
+                successMessage = "Release deleted successfully!";
+            }
+            catch (Exception ex)
+            {
+                errorMessage = ErrorMessageService.GetUserFriendlyErrorMessage(ex, "delete release");
+                Console.WriteLine($"Failed to delete release: {ex.Message}");
+            }
+        }
+    }
+
+    private async Task OnFilterChanged()
+    {
+        if (projectFilter > 0 && versionFilter > 0)
+        {
+            var versionBelongsToProject = filteredVersions.Any(v => v.Id == versionFilter);
+            if (!versionBelongsToProject)
+            {
+                versionFilter = 0;
+            }
+        }
+        
+        await LoadReleases();
+        StateHasChanged();
+    }
+
+    private async Task ClearFilters()
+    {
+        projectFilter = 0;
+        versionFilter = 0;
+        statusFilter = "";
+        stepFilter = "";
+        dateFilter = "";
+        await LoadReleases();
+        StateHasChanged();
+    }
+
+    private async Task OnSortChanged((string Column, bool Ascending) sort)
+    {
+        sortColumn = sort.Column;
+        sortAscending = sort.Ascending;
+        StateHasChanged();
+    }
+}
