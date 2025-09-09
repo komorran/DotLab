@@ -16,6 +16,9 @@
     </button>
 </div>
 
+<ErrorAlert ErrorMessage="@errorMessage" OnDismiss="() => errorMessage = null" />
+<SuccessAlert SuccessMessage="@successMessage" OnDismiss="() => successMessage = null" />
+
 <FilterBar OnClearFilters="ClearFilters">
     <div class="col-md-4">
         <label class="form-label">Filter by Name</label>
@@ -50,8 +53,8 @@ else
     <DataTable TItem="ProjectResponseDto" 
                Items="sortedAndFilteredProjects" 
                Columns="GetTableColumns()"
-               SortColumn="sortColumn"
-               SortAscending="sortAscending"
+               @bind-SortColumn="sortColumn"
+               @bind-SortAscending="sortAscending"
                OnSort="OnSortChanged" />
 }
 
@@ -142,13 +145,17 @@ else
     private ProjectResponseDto? editingProject;
     private ProjectFormModel projectForm = new();
 
+    // Error and success messages
+    private string? errorMessage;
+    private string? successMessage;
+
     // Filter fields
     private string nameFilter = "";
     private int? jiraProjectFilter;
     private int? gitlabRepoFilter;
 
     // Sorting fields
-    private string sortColumn = "";
+    private string sortColumn = nameof(ProjectResponseDto.Name);
     private bool sortAscending = true;
 
     private List<ProjectResponseDto> filteredProjects => projects?.Where(p =>
@@ -268,10 +275,12 @@ else
     {
         try
         {
+            errorMessage = null; // Clear previous errors
             projects = await Http.GetFromJsonAsync<List<ProjectResponseDto>>("projects");
         }
         catch (Exception ex)
         {
+            errorMessage = ErrorMessageService.GetUserFriendlyErrorMessage(ex, "load projects");
             Console.WriteLine($"Failed to load projects: {ex.Message}");
         }
     }
@@ -315,6 +324,7 @@ else
         isSaving = true;
         try
         {
+            errorMessage = null; // Clear previous errors
             if (editingProject != null)
             {
                 var updateDto = new ProjectUpdateDto
@@ -360,9 +370,11 @@ else
 
             await LoadProjects();
             HideModal();
+            successMessage = editingProject != null ? "Project updated successfully!" : "Project created successfully!";
         }
         catch (Exception ex)
         {
+            errorMessage = ErrorMessageService.GetUserFriendlyErrorMessage(ex, editingProject != null ? "update project" : "create project");
             Console.WriteLine($"Failed to save project: {ex.Message}");
         }
         finally
@@ -378,11 +390,14 @@ else
         {
             try
             {
+                errorMessage = null; // Clear previous errors
                 await Http.DeleteAsync($"projects/{projectId}");
                 await LoadProjects();
+                successMessage = "Project deleted successfully!";
             }
             catch (Exception ex)
             {
+                errorMessage = ErrorMessageService.GetUserFriendlyErrorMessage(ex, "delete project");
                 Console.WriteLine($"Failed to delete project: {ex.Message}");
             }
         }

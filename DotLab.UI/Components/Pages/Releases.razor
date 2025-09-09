@@ -16,6 +16,9 @@
     </button>
 </div>
 
+<ErrorAlert ErrorMessage="@errorMessage" OnDismiss="() => errorMessage = null" />
+<SuccessAlert SuccessMessage="@successMessage" OnDismiss="() => successMessage = null" />
+
 <FilterBar OnClearFilters="ClearFilters">
     <div class="col-md-2">
         <label class="form-label">Project</label>
@@ -99,8 +102,8 @@ else
     <DataTable TItem="ReleaseResponseDto" 
                Items="sortedAndFilteredReleases" 
                Columns="GetTableColumns()"
-               SortColumn="sortColumn"
-               SortAscending="sortAscending"
+               @bind-SortColumn="sortColumn"
+               @bind-SortAscending="sortAscending"
                OnSort="OnSortChanged" />
 }
 
@@ -208,6 +211,10 @@ else
     private ReleaseResponseDto? editingRelease;
     private ReleaseFormModel releaseForm = new();
     private string? validationErrorMessage;
+
+    // Error and success messages
+    private string? errorMessage;
+    private string? successMessage;
 
     // Filter fields
     private int projectFilter = 0;
@@ -476,6 +483,7 @@ else
     {
         try
         {
+            errorMessage = null;
             var queryParam = projectFilter > 0 ? $"?projectId={projectFilter}" : "";
             releases = await Http.GetFromJsonAsync<List<ReleaseResponseDto>>($"releases{queryParam}");
             StateHasChanged();
@@ -484,6 +492,7 @@ else
         }
         catch (Exception ex)
         {
+            errorMessage = ErrorMessageService.GetUserFriendlyErrorMessage(ex, "load releases");
             Console.WriteLine($"Failed to load releases: {ex.Message}");
         }
     }
@@ -496,6 +505,7 @@ else
         }
         catch (Exception ex)
         {
+            if (errorMessage == null) errorMessage = ErrorMessageService.GetUserFriendlyErrorMessage(ex, "load versions");
             Console.WriteLine($"Failed to load versions: {ex.Message}");
         }
     }
@@ -508,6 +518,7 @@ else
         }
         catch (Exception ex)
         {
+            if (errorMessage == null) errorMessage = ErrorMessageService.GetUserFriendlyErrorMessage(ex, "load projects");
             Console.WriteLine($"Failed to load projects: {ex.Message}");
         }
     }
@@ -576,6 +587,7 @@ else
         isSaving = true;
         try
         {
+            errorMessage = null;
             if (editingRelease != null)
             {
                 var updateDto = new ReleaseUpdateDto
@@ -603,9 +615,11 @@ else
 
             await LoadReleases();
             HideModal();
+            successMessage = editingRelease != null ? "Release updated successfully!" : "Release created successfully!";
         }
         catch (Exception ex)
         {
+            errorMessage = ErrorMessageService.GetUserFriendlyErrorMessage(ex, editingRelease != null ? "update release" : "create release");
             Console.WriteLine($"Failed to save release: {ex.Message}");
         }
         finally
@@ -621,11 +635,14 @@ else
         {
             try
             {
+                errorMessage = null;
                 await Http.DeleteAsync($"releases/{releaseId}");
                 await LoadReleases();
+                successMessage = "Release deleted successfully!";
             }
             catch (Exception ex)
             {
+                errorMessage = ErrorMessageService.GetUserFriendlyErrorMessage(ex, "delete release");
                 Console.WriteLine($"Failed to delete release: {ex.Message}");
             }
         }

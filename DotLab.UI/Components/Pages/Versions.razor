@@ -14,6 +14,9 @@
     </button>
 </div>
 
+<ErrorAlert ErrorMessage="@errorMessage" OnDismiss="() => errorMessage = null" />
+<SuccessAlert SuccessMessage="@successMessage" OnDismiss="() => successMessage = null" />
+
 <FilterBar OnClearFilters="ClearFilters">
     <div class="col-md-3">
         <label class="form-label">Filter by Name</label>
@@ -59,8 +62,8 @@ else
     <DataTable TItem="VersionResponseDto" 
                Items="sortedAndFilteredVersions" 
                Columns="GetTableColumns()"
-               SortColumn="sortColumn"
-               SortAscending="sortAscending"
+               @bind-SortColumn="sortColumn"
+               @bind-SortAscending="sortAscending"
                OnSort="OnSortChanged" />
 }
 
@@ -110,6 +113,10 @@ else
     private bool isSaving = false;
     private VersionResponseDto? editingVersion;
     private VersionFormModel versionForm = new();
+
+    // Error and success messages
+    private string? errorMessage;
+    private string? successMessage;
 
     // Filter fields
     private string nameFilter = "";
@@ -240,10 +247,12 @@ else
     {
         try
         {
+            errorMessage = null;
             versions = await Http.GetFromJsonAsync<List<VersionResponseDto>>("versions");
         }
         catch (Exception ex)
         {
+            errorMessage = ErrorMessageService.GetUserFriendlyErrorMessage(ex, "load versions");
             Console.WriteLine($"Failed to load versions: {ex.Message}");
         }
     }
@@ -256,6 +265,7 @@ else
         }
         catch (Exception ex)
         {
+            if (errorMessage == null) errorMessage = ErrorMessageService.GetUserFriendlyErrorMessage(ex, "load projects");
             Console.WriteLine($"Failed to load projects: {ex.Message}");
         }
     }
@@ -290,6 +300,7 @@ else
         isSaving = true;
         try
         {
+            errorMessage = null;
             if (editingVersion != null)
             {
                 var updateDto = new VersionUpdateDto
@@ -315,9 +326,11 @@ else
 
             await LoadVersions();
             HideModal();
+            successMessage = editingVersion != null ? "Version updated successfully!" : "Version created successfully!";
         }
         catch (Exception ex)
         {
+            errorMessage = ErrorMessageService.GetUserFriendlyErrorMessage(ex, editingVersion != null ? "update version" : "create version");
             Console.WriteLine($"Failed to save version: {ex.Message}");
         }
         finally
@@ -333,11 +346,14 @@ else
         {
             try
             {
+                errorMessage = null;
                 await Http.DeleteAsync($"versions/{versionId}");
                 await LoadVersions();
+                successMessage = "Version deleted successfully!";
             }
             catch (Exception ex)
             {
+                errorMessage = ErrorMessageService.GetUserFriendlyErrorMessage(ex, "delete version");
                 Console.WriteLine($"Failed to delete version: {ex.Message}");
             }
         }
