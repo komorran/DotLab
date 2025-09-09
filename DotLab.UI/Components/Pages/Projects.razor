@@ -1,0 +1,425 @@
+@page "/projects"
+@using DotLab.API.Models.Projects
+@using DotLab.UI.Components.Shared
+@using DotLab.UI.Models
+@using DotLab.UI.Services
+@inject HttpClient Http
+@inject JSInteropService JSInterop
+@rendermode InteractiveServer
+
+<PageTitle>Projects - DotLab</PageTitle>
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h1>Projects</h1>
+    <button class="btn btn-primary" @onclick="ShowCreateModal">
+        <i class="bi bi-plus-lg me-2"></i>New Project
+    </button>
+</div>
+
+<ErrorAlert ErrorMessage="@errorMessage" OnDismiss="() => errorMessage = null" />
+<SuccessAlert SuccessMessage="@successMessage" OnDismiss="() => successMessage = null" />
+
+<FilterBar OnClearFilters="ClearFilters">
+    <div class="col-md-4">
+        <label class="form-label">Filter by Name</label>
+        <input type="text" class="form-control" placeholder="Search projects..." 
+               @bind="nameFilter" @oninput="OnFilterChanged" />
+    </div>
+    <div class="col-md-3">
+        <label class="form-label">Jira Project ID</label>
+        <input type="number" class="form-control" placeholder="Any" 
+               @bind="jiraProjectFilter" @oninput="OnFilterChanged" />
+    </div>
+    <div class="col-md-3">
+        <label class="form-label">GitLab Repository</label>
+        <input type="number" class="form-control" placeholder="Any" 
+               @bind="gitlabRepoFilter" @oninput="OnFilterChanged" />
+    </div>
+</FilterBar>
+
+@if (projects == null)
+{
+    <LoadingSpinner Message="Loading projects..." />
+}
+else if (!sortedAndFilteredProjects.Any())
+{
+    <EmptyState Title="No projects found" 
+                Message="Create your first project to get started."
+                CreateButtonText="Create Project"
+                OnCreateClick="ShowCreateModal" />
+}
+else
+{
+    <DataTable TItem="ProjectResponseDto" 
+               Items="sortedAndFilteredProjects" 
+               Columns="GetTableColumns()"
+               @bind-SortColumn="sortColumn"
+               @bind-SortAscending="sortAscending"
+               OnSort="OnSortChanged" />
+}
+
+<Modal IsVisible="showModal"
+       Title="@(editingProject != null ? "Edit Project" : "Create New Project")"
+       Size="ModalSize.Large"
+       FormModel="projectForm"
+       IsSaving="isSaving"
+       SubmitButtonText="@(editingProject != null ? "Update Project" : "Create Project")"
+       OnClose="HideModal"
+       OnValidSubmit="SaveProject">
+    <BodyContent>
+        <div class="row">
+            <div class="col-md-6 mb-3">
+                <label class="form-label">Project Name *</label>
+                <InputText class="form-control" @bind-Value="projectForm.Name" placeholder="Enter project name" />
+                <ValidationMessage For="() => projectForm.Name" />
+            </div>
+            <div class="col-md-6 mb-3">
+                <label class="form-label">Jira Component Name *</label>
+                <InputText class="form-control" @bind-Value="projectForm.JiraComponentName" placeholder="Enter component name" />
+                <ValidationMessage For="() => projectForm.JiraComponentName" />
+            </div>
+        </div>
+        
+        <div class="row">
+            <div class="col-md-6 mb-3">
+                <label class="form-label">Jira Project ID *</label>
+                <InputNumber class="form-control" @bind-Value="projectForm.JiraProjectId" />
+                <ValidationMessage For="() => projectForm.JiraProjectId" />
+            </div>
+            <div class="col-md-6 mb-3">
+                <label class="form-label">GitLab Repository ID *</label>
+                <InputNumber class="form-control" @bind-Value="projectForm.GitlabRepositoryId" />
+                <ValidationMessage For="() => projectForm.GitlabRepositoryId" />
+            </div>
+        </div>
+
+        @if (editingProject == null)
+        {
+            <div class="mb-3">
+                <label class="form-label">Git Project URL *</label>
+                <InputText class="form-control" @bind-Value="projectForm.GitProjectUrl" placeholder="https://gitlab.example.com/group/project.git" />
+                <ValidationMessage For="() => projectForm.GitProjectUrl" />
+            </div>
+        }
+
+        <div class="mb-3">
+            <label class="form-label">Notifications Channel ID *</label>
+            <InputText class="form-control" @bind-Value="projectForm.NotificationsChannelId" placeholder="Enter Mattermost channel ID" />
+            <ValidationMessage For="() => projectForm.NotificationsChannelId" />
+        </div>
+
+        <h6 class="fw-bold mb-3">Workflow Configuration</h6>
+        
+        <div class="row">
+            <div class="col-md-6 mb-3">
+                <label class="form-label">Ready to Release Status *</label>
+                <InputText class="form-control" @bind-Value="projectForm.Workflow.ReadyToReleaseStatusName" placeholder="Ready for Release" />
+                <ValidationMessage For="() => projectForm.Workflow.ReadyToReleaseStatusName" />
+            </div>
+            <div class="col-md-6 mb-3">
+                <label class="form-label">Ready to Release Transition ID *</label>
+                <InputText class="form-control" @bind-Value="projectForm.Workflow.ReadyToReleaseTransitionId" placeholder="21" />
+                <ValidationMessage For="() => projectForm.Workflow.ReadyToReleaseTransitionId" />
+            </div>
+        </div>
+        
+        <div class="row">
+            <div class="col-md-6 mb-3">
+                <label class="form-label">Final Status *</label>
+                <InputText class="form-control" @bind-Value="projectForm.Workflow.FinalStatusName" placeholder="Released" />
+                <ValidationMessage For="() => projectForm.Workflow.FinalStatusName" />
+            </div>
+            <div class="col-md-6 mb-3">
+                <label class="form-label">Final Transition ID *</label>
+                <InputText class="form-control" @bind-Value="projectForm.Workflow.FinalTransitionId" placeholder="31" />
+                <ValidationMessage For="() => projectForm.Workflow.FinalTransitionId" />
+            </div>
+        </div>
+    </BodyContent>
+</Modal>
+
+@code {
+    private List<ProjectResponseDto>? projects;
+    private bool showModal = false;
+    private bool isSaving = false;
+    private ProjectResponseDto? editingProject;
+    private ProjectFormModel projectForm = new();
+
+    // Error and success messages
+    private string? errorMessage;
+    private string? successMessage;
+
+    // Filter fields
+    private string nameFilter = "";
+    private int? jiraProjectFilter;
+    private int? gitlabRepoFilter;
+
+    // Sorting fields
+    private string sortColumn = nameof(ProjectResponseDto.Name);
+    private bool sortAscending = true;
+
+    private List<ProjectResponseDto> filteredProjects => projects?.Where(p =>
+        (string.IsNullOrEmpty(nameFilter) || p.Name.Contains(nameFilter, StringComparison.OrdinalIgnoreCase)) &&
+        (!jiraProjectFilter.HasValue || p.JiraProjectId == jiraProjectFilter.Value) &&
+        (!gitlabRepoFilter.HasValue || p.GitlabRepositoryId == gitlabRepoFilter.Value)
+    ).ToList() ?? new List<ProjectResponseDto>();
+
+    private List<ProjectResponseDto> sortedAndFilteredProjects => 
+        SortingService.ApplySort(filteredProjects, sortColumn, sortAscending);
+
+    private List<DataTableColumn<ProjectResponseDto>> GetTableColumns()
+    {
+        return new List<DataTableColumn<ProjectResponseDto>>
+        {
+            new()
+            {
+                Header = "Name",
+                Sortable = true,
+                SortKey = nameof(ProjectResponseDto.Name),
+                Template = project => builder =>
+                {
+                    builder.OpenElement(0, "div");
+                    builder.OpenElement(1, "strong");
+                    builder.AddContent(2, project.Name);
+                    builder.CloseElement();
+                    builder.AddMarkupContent(3, "<br />");
+                    builder.OpenElement(4, "small");
+                    builder.AddAttribute(5, "class", "text-muted");
+                    builder.AddContent(6, $"Component: {project.JiraComponentName}");
+                    builder.CloseElement();
+                    builder.CloseElement();
+                }
+            },
+            new()
+            {
+                Header = "Jira Project",
+                Sortable = true,
+                SortKey = nameof(ProjectResponseDto.JiraProjectId),
+                Template = project => builder =>
+                {
+                    builder.OpenElement(0, "span");
+                    builder.AddAttribute(1, "class", "badge bg-secondary");
+                    builder.AddContent(2, project.JiraProjectId.ToString());
+                    builder.CloseElement();
+                }
+            },
+            new()
+            {
+                Header = "GitLab Repository",
+                Sortable = true,
+                SortKey = nameof(ProjectResponseDto.GitlabRepositoryId),
+                Template = project => builder =>
+                {
+                    builder.OpenElement(0, "span");
+                    builder.AddAttribute(1, "class", "badge bg-info");
+                    builder.AddContent(2, project.GitlabRepositoryId.ToString());
+                    builder.CloseElement();
+                }
+            },
+            new()
+            {
+                Header = "Workflow Status",
+                Template = project => builder =>
+                {
+                    builder.OpenElement(0, "small");
+                    builder.AddAttribute(1, "class", "text-muted");
+                    builder.AddContent(2, $"Ready: {project.Workflow.ReadyToReleaseStatusName}");
+                    builder.AddMarkupContent(3, "<br />");
+                    builder.AddContent(4, $"Final: {project.Workflow.FinalStatusName}");
+                    builder.CloseElement();
+                }
+            },
+            new()
+            {
+                Header = "Actions",
+                CellClass = "text-end",
+                Template = project => builder =>
+                {
+                    builder.OpenElement(0, "div");
+                    builder.AddAttribute(1, "class", "d-flex gap-2 justify-content-end");
+                    
+                    // Edit button
+                    builder.OpenElement(2, "button");
+                    builder.AddAttribute(3, "class", "btn btn-link p-0");
+                    builder.AddAttribute(4, "onclick", EventCallback.Factory.Create(this, () => EditProject(project)));
+                    builder.AddAttribute(5, "title", "Edit Project");
+                    builder.AddAttribute(6, "style", "color: var(--gitlab-blue); border: none; background: none;");
+                    builder.OpenElement(7, "i");
+                    builder.AddAttribute(8, "class", "bi bi-pencil-square fs-5");
+                    builder.CloseElement();
+                    builder.CloseElement();
+                    
+                    // Delete button
+                    builder.OpenElement(9, "button");
+                    builder.AddAttribute(10, "class", "btn btn-link p-0");
+                    builder.AddAttribute(11, "onclick", EventCallback.Factory.Create(this, () => DeleteProject(project.Id)));
+                    builder.AddAttribute(12, "title", "Delete Project");
+                    builder.AddAttribute(13, "style", "color: var(--gitlab-red); border: none; background: none;");
+                    builder.OpenElement(14, "i");
+                    builder.AddAttribute(15, "class", "bi bi-trash3 fs-5");
+                    builder.CloseElement();
+                    builder.CloseElement();
+                    
+                    builder.CloseElement();
+                }
+            }
+        };
+    }
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadProjects();
+    }
+
+    private async Task LoadProjects()
+    {
+        try
+        {
+            errorMessage = null; // Clear previous errors
+            projects = await Http.GetFromJsonAsync<List<ProjectResponseDto>>("projects");
+        }
+        catch (Exception ex)
+        {
+            errorMessage = ErrorMessageService.GetUserFriendlyErrorMessage(ex, "load projects");
+            Console.WriteLine($"Failed to load projects: {ex.Message}");
+        }
+    }
+
+    private void ShowCreateModal()
+    {
+        editingProject = null;
+        projectForm = new ProjectFormModel();
+        showModal = true;
+    }
+
+    private void EditProject(ProjectResponseDto project)
+    {
+        editingProject = project;
+        projectForm = new ProjectFormModel
+        {
+            Name = project.Name,
+            JiraProjectId = project.JiraProjectId,
+            JiraComponentName = project.JiraComponentName,
+            GitlabRepositoryId = project.GitlabRepositoryId,
+            NotificationsChannelId = project.NotificationsChannelId,
+            Workflow = new ProjectWorkflowFormModel
+            {
+                ReadyToReleaseStatusName = project.Workflow.ReadyToReleaseStatusName,
+                ReadyToReleaseTransitionId = project.Workflow.ReadyToReleaseTransitionId,
+                FinalStatusName = project.Workflow.FinalStatusName,
+                FinalTransitionId = project.Workflow.FinalTransitionId
+            }
+        };
+        showModal = true;
+    }
+
+    private void HideModal()
+    {
+        showModal = false;
+        editingProject = null;
+    }
+
+    private async Task SaveProject()
+    {
+        isSaving = true;
+        try
+        {
+            errorMessage = null; // Clear previous errors
+            if (editingProject != null)
+            {
+                var updateDto = new ProjectUpdateDto
+                {
+                    Name = projectForm.Name,
+                    JiraProjectId = projectForm.JiraProjectId,
+                    JiraComponentName = projectForm.JiraComponentName,
+                    GitlabRepositoryId = projectForm.GitlabRepositoryId,
+                    GitProjectUrl = projectForm.GitProjectUrl ?? "",
+                    NotificationsChannelId = projectForm.NotificationsChannelId,
+                    Workflow = new ProjectWorkflowCreateDto
+                    {
+                        ReadyToReleaseStatusName = projectForm.Workflow.ReadyToReleaseStatusName,
+                        ReadyToReleaseTransitionId = projectForm.Workflow.ReadyToReleaseTransitionId,
+                        FinalStatusName = projectForm.Workflow.FinalStatusName,
+                        FinalTransitionId = projectForm.Workflow.FinalTransitionId
+                    }
+                };
+
+                await Http.PutAsJsonAsync($"projects/{editingProject.Id}", updateDto);
+            }
+            else
+            {
+                var createDto = new ProjectCreateDto
+                {
+                    Name = projectForm.Name,
+                    JiraProjectId = projectForm.JiraProjectId,
+                    JiraComponentName = projectForm.JiraComponentName,
+                    GitlabRepositoryId = projectForm.GitlabRepositoryId,
+                    GitProjectUrl = projectForm.GitProjectUrl,
+                    NotificationsChannelId = projectForm.NotificationsChannelId,
+                    Workflow = new ProjectWorkflowCreateDto
+                    {
+                        ReadyToReleaseStatusName = projectForm.Workflow.ReadyToReleaseStatusName,
+                        ReadyToReleaseTransitionId = projectForm.Workflow.ReadyToReleaseTransitionId,
+                        FinalStatusName = projectForm.Workflow.FinalStatusName,
+                        FinalTransitionId = projectForm.Workflow.FinalTransitionId
+                    }
+                };
+
+                await Http.PostAsJsonAsync("projects", createDto);
+            }
+
+            await LoadProjects();
+            HideModal();
+            successMessage = editingProject != null ? "Project updated successfully!" : "Project created successfully!";
+        }
+        catch (Exception ex)
+        {
+            errorMessage = ErrorMessageService.GetUserFriendlyErrorMessage(ex, editingProject != null ? "update project" : "create project");
+            Console.WriteLine($"Failed to save project: {ex.Message}");
+        }
+        finally
+        {
+            isSaving = false;
+        }
+    }
+
+    private async Task DeleteProject(int projectId)
+    {
+        var confirmed = await JSInterop.ConfirmAsync("Are you sure you want to delete this project?");
+        if (confirmed)
+        {
+            try
+            {
+                errorMessage = null; // Clear previous errors
+                await Http.DeleteAsync($"projects/{projectId}");
+                await LoadProjects();
+                successMessage = "Project deleted successfully!";
+            }
+            catch (Exception ex)
+            {
+                errorMessage = ErrorMessageService.GetUserFriendlyErrorMessage(ex, "delete project");
+                Console.WriteLine($"Failed to delete project: {ex.Message}");
+            }
+        }
+    }
+
+    private void OnFilterChanged()
+    {
+        StateHasChanged();
+    }
+
+    private void ClearFilters()
+    {
+        nameFilter = "";
+        jiraProjectFilter = null;
+        gitlabRepoFilter = null;
+        StateHasChanged();
+    }
+
+    private async Task OnSortChanged((string Column, bool Ascending) sort)
+    {
+        sortColumn = sort.Column;
+        sortAscending = sort.Ascending;
+        StateHasChanged();
+    }
+}

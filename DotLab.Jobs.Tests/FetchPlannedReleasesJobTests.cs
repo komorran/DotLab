@@ -115,7 +115,7 @@ public class FetchPlannedReleasesJobTests
         VerifyLogCalled(LogLevel.Information, "Job 'FetchPlannedReleasesJob' has been started.", Times.Once());
         VerifyLogCalled(LogLevel.Information, $"Starting Jira tasks processing for release '{release.Id}'.",
             Times.Once());
-        VerifyLogCalled(LogLevel.Information, $"Enqueuing job 'FetchTasksJob' for release '{release.Id}'.",
+        VerifyLogCalled(LogLevel.Information, $"Enqueuing job 'FetchTasksReleaseJob' for release '{release.Id}'.",
             Times.Once());
         VerifyLogCalled(LogLevel.Information,
             $"Job 'FetchPlannedReleasesJob' for release '{release.Id}' has been completed.", Times.Once());
@@ -393,6 +393,7 @@ public class FetchPlannedReleasesJobTests
         };
     }
 
+
     private static Release CreateTestRelease(Version version, ReleaseStatus status)
     {
         return new Release
@@ -404,7 +405,8 @@ public class FetchPlannedReleasesJobTests
             PlannedStart = DateTimeOffset.UtcNow,
             Deadline = DateTimeOffset.UtcNow.AddDays(7),
             CurrentStep = ReleaseSteps.Init,
-            Status = status
+            Status = status,
+            NotificationsState = null!
         };
     }
 

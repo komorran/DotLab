@@ -46,8 +46,8 @@ public sealed class FetchPlannedReleasesJob(
             dbContext.Releases.Update(release);
             await dbContext.SaveChangesAsync();
 
-            logger.LogInformation("Enqueuing job '{Job}' for release '{Id}'.", nameof(FetchTasksJob), release.Id);
-            jobClient.Enqueue<FetchTasksJob>(j =>
+            logger.LogInformation("Enqueuing job '{Job}' for release '{Id}'.", nameof(FetchTasksReleaseJob), release.Id);
+            jobClient.Enqueue<FetchTasksReleaseJob>(j =>
                 j.RunAsync(release.Id, JobCancellationToken.Null));
             
             logger.LogInformation("Job '{Job}' for release '{Id}' has been completed.",

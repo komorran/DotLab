@@ -1,0 +1,58 @@
+@using Microsoft.AspNetCore.Components
+
+@if (IsVisible)
+{
+    <div class="modal show d-block" tabindex="-1" style="background-color: rgba(0,0,0,0.5);">
+        <div class="modal-dialog @(Size == ModalSize.Large ? "modal-lg" : "")">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">@Title</h5>
+                    <button type="button" class="btn-close" @onclick="OnClose"></button>
+                </div>
+                
+                @if (ShowForm)
+                {
+                    <EditForm Model="FormModel" OnValidSubmit="OnValidSubmit">
+                        <DataAnnotationsValidator />
+                        <div class="modal-body">
+                            @BodyContent
+                        </div>
+                        <div class="modal-footer">
+                            <button type="button" class="btn btn-outline-secondary" @onclick="OnClose">Cancel</button>
+                            <button type="submit" class="btn btn-primary" disabled="@IsSaving">
+                                @if (IsSaving)
+                                {
+                                    <span class="spinner-border spinner-border-sm me-2" role="status"></span>
+                                }
+                                @SubmitButtonText
+                            </button>
+                        </div>
+                    </EditForm>
+                }
+                else
+                {
+                    <div class="modal-body">
+                        @BodyContent
+                    </div>
+                    <div class="modal-footer">
+                        @FooterContent
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+}
+
+@code {
+    [Parameter] public bool IsVisible { get; set; }
+    [Parameter] public string Title { get; set; } = "";
+    [Parameter] public ModalSize Size { get; set; } = ModalSize.Default;
+    [Parameter] public bool ShowForm { get; set; } = true;
+    [Parameter] public object? FormModel { get; set; }
+    [Parameter] public bool IsSaving { get; set; }
+    [Parameter] public string SubmitButtonText { get; set; } = "Save";
+    [Parameter] public RenderFragment BodyContent { get; set; } = default!;
+    [Parameter] public RenderFragment? FooterContent { get; set; }
+    [Parameter] public EventCallback OnClose { get; set; }
+    [Parameter] public EventCallback OnValidSubmit { get; set; }
+}

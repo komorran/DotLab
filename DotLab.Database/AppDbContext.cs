@@ -49,6 +49,12 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
                 .WithOne(x => x.Release)
                 .HasForeignKey(x => x.ReleaseId)
                 .OnDelete(DeleteBehavior.Cascade);
+            
+            e.HasOne(x => x.NotificationsState)
+                .WithOne(x => x.Release)
+                .HasForeignKey<ReleaseNotificationsState>(x => x.ReleaseId)
+                .OnDelete(DeleteBehavior.Cascade)
+                .IsRequired();
         });
 
         builder.Entity<Project>(e =>
@@ -79,7 +85,8 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
             
             e.HasOne(x => x.Workflow)
                 .WithOne(x => x.Project)
-                .HasForeignKey<ProjectWorkflow>(x => x.ProjectId);
+                .HasForeignKey<ProjectWorkflow>(x => x.ProjectId)
+                .OnDelete(DeleteBehavior.Cascade);
         });
 
         builder.Entity<Version>(e =>
@@ -99,7 +106,7 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
             e.HasOne(x => x.Project)
                 .WithMany(x => x.Versions)
                 .HasForeignKey(x => x.ProjectId)
-                .OnDelete(DeleteBehavior.Cascade)
+                .OnDelete(DeleteBehavior.NoAction)
                 .IsRequired();
         });
         
@@ -127,7 +134,7 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
             e.HasOne(x => x.Project)
                 .WithOne(x => x.Workflow)
                 .HasForeignKey<ProjectWorkflow>(x => x.ProjectId)
-                .OnDelete(DeleteBehavior.Cascade)
+                .OnDelete(DeleteBehavior.NoAction)
                 .IsRequired();
         });
 
@@ -149,5 +156,42 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
                 .OnDelete(DeleteBehavior.NoAction)
                 .IsRequired();
         });
+
+        builder.Entity<ReleaseNotificationsState>(e =>
+        {
+            e.ToTable("release_notifications_state", "dotlab");
+            e.HasKey(x => x.Id);
+            
+            e.Property(x => x.Id)
+                .ValueGeneratedOnAdd();
+            e.Property(x => x.ReleaseId).IsRequired();
+        });
+    }
+    
+    public override int SaveChanges(bool acceptAllChangesOnSuccess)
+    {
+        EnsureNotificationsStateForNewReleases();
+        return base.SaveChanges(acceptAllChangesOnSuccess);
+    }
+
+    public override Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
+    {
+        EnsureNotificationsStateForNewReleases();
+        return base.SaveChangesAsync(cancellationToken);
+    }
+
+    private void EnsureNotificationsStateForNewReleases()
+    {
+        foreach (var entry in ChangeTracker.Entries<Release>())
+        {
+            if (entry.State == EntityState.Added)
+            {
+                entry.Entity.NotificationsState = new ReleaseNotificationsState
+                {
+                    DeadlineReachedNotificationSent = false,
+                    DeadlineComingNotificationSent = false
+                };
+            }
+        }
     }
 }

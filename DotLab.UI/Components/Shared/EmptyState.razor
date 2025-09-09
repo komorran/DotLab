@@ -1,0 +1,20 @@
+@using Microsoft.AspNetCore.Components
+
+<div class="gitlab-card text-center">
+    <h3>@Title</h3>
+    <p class="text-muted">@Message</p>
+    @if (ShowCreateButton && !string.IsNullOrEmpty(CreateButtonText))
+    {
+        <button class="btn btn-primary" @onclick="OnCreateClick">
+            <i class="bi bi-plus-lg me-2"></i>@CreateButtonText
+        </button>
+    }
+</div>
+
+@code {
+    [Parameter] public string Title { get; set; } = "";
+    [Parameter] public string Message { get; set; } = "";
+    [Parameter] public bool ShowCreateButton { get; set; } = true;
+    [Parameter] public string CreateButtonText { get; set; } = "";
+    [Parameter] public EventCallback OnCreateClick { get; set; }
+}

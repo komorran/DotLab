@@ -9,6 +9,8 @@ public sealed class Release
     public required Version Version { get; init; }
     
     public List<ReleaseTask> Tasks { get; init; } = [];
+    
+    public required ReleaseNotificationsState NotificationsState { get; set; }
 
     public DateTimeOffset Created { get; init; }
 
@@ -16,7 +18,7 @@ public sealed class Release
 
     public DateTimeOffset Deadline { get; init; }
 
-    public DateTimeOffset? End { get; init; }
+    public DateTimeOffset? End { get; set; }
 
     public ReleaseSteps CurrentStep { get; set; }
 
